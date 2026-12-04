@@ -1,6 +1,6 @@
 @namespace Finort.Components
 @inherits AppComponentBase
-@inject ProjetoService ProjetoService
+@inject SelecaoLeituraService SelecaoLeitura
 
 <MudAutocomplete T="Projeto"
                  Value="@_selecionado"
@@ -39,7 +39,7 @@
         if (!pessoaMudou && Value == _valorRecebido && _carregado) return;
 
         _pessoaIdParam = PessoaId;
-        _daPessoa = await ProjetoService.ListarAtivosAsync();
+        _daPessoa = await SelecaoLeitura.ProjetosAtivosAsync();
         _carregado = true;
         _valorRecebido = Value;
 
@@ -48,7 +48,7 @@
             // Mantém um projeto já vinculado (ex.: conclusão de um projeto ainda ativo em lançamento antigo),
             // mesmo que ele tenha sido concluído depois.
             var jaVinculado = Value is not null && _daPessoa.All(p => p.Id != Value)
-                ? await ProjetoService.ObterAsync(Value.Value)
+                ? await SelecaoLeitura.ProjetoAsync(Value.Value)
                 : null;
             if (jaVinculado is not null)
             {

@@ -36,6 +36,7 @@ public class PessoaService
 
     public async Task AtualizarAsync(Pessoa pessoa, string nome, string? cor, string? observacao)
     {
+        DbAttach.ParaAtualizacao(_db, pessoa);
         var nomeNormalizado = Normalizar(nome);
         var nomes = await _db.Pessoas.Where(p => p.Id != pessoa.Id).Select(p => p.Nome).ToListAsync();
         if (nomes.Any(n => Normalizar(n) == nomeNormalizado))

@@ -25,6 +25,11 @@
     </div>
 </MudPaper>
 
+@if (_carregando)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-2" />
+}
+
 <MudGrid Class="mt-2" AlignItems="AlignItems.Stretch">
     <MudItem xs="12" md="3" class="fluxo-lateral">
         @if (_anterior is not null)
@@ -39,10 +44,6 @@
             <FluxoCard Dados="_atual" MesReferencia="_mes" AnoReferencia="_ano"
                        MostrarNavegacao="true" OnNavegar="Navegar" Mudo="EhPassado(_atual)"
                        DiasAntecipacao="_diasAntecipacao" />
-        }
-        else
-        {
-            <MudProgressLinear Indeterminate="true" />
         }
     </MudItem>
     <MudItem xs="12" md="4" class="fluxo-lateral">
@@ -68,6 +69,7 @@
     private FluxoMensal? _anterior;
     private FluxoMensal? _atual;
     private FluxoMensal? _posterior;
+    private bool _carregando;
     private int _diasAntecipacao = 5;
 
     private static bool EhPassado(FluxoMensal dados)
@@ -140,13 +142,26 @@
             _anoPosterior = posterior.Year;
             _mesPosterior = posterior.Month;
 
-            _anterior = await FluxoService.ObterCardAsync(anterior.Year, anterior.Month, _diasAntecipacao);
+            _carregando = true;
+            StateHasChanged();
+            await Task.Yield();
+
+            // Carrega o mês atual primeiro para exibir conteúdo assim que possível;
+            // os vizinhos aproveitam o cache do serviço.
             _atual = await FluxoService.ObterCardAsync(selecionado.Year, selecionado.Month, _diasAntecipacao);
+            StateHasChanged();
+
+            _anterior = await FluxoService.ObterCardAsync(anterior.Year, anterior.Month, _diasAntecipacao);
             _posterior = await FluxoService.ObterCardAsync(posterior.Year, posterior.Month, _diasAntecipacao);
         }
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
         }
     }
 

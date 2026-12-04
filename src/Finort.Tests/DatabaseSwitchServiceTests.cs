@@ -139,6 +139,122 @@ public class DatabaseSwitchServiceTests : IDisposable
         await svc.TestarConexaoAsync(ConfigDestino());
     }
 
+    [Fact]
+    public async Task Executar_FalhaSaveChanges_MensagemIncluiEntidadeTabelaEInner()
+    {
+        _origem.Pessoas.Add(new Models.Financeiro.Pessoa { Nome = "Ana" });
+        _origem.SaveChanges();
+
+        var destinoCfg = ConfigDestino();
+        var destinoPre = new AppDbContext(DbContextOptionsBuilderFactory.Build<AppDbContext>(destinoCfg));
+        new DatabaseMigrator(destinoPre, NullLogger<DatabaseMigrator>.Instance).Migrate();
+        await using (var cmd = destinoPre.Database.GetDbConnection().CreateCommand())
+        {
+            if (cmd.Connection!.State != System.Data.ConnectionState.Open) cmd.Connection.Open();
+            cmd.CommandText = "CREATE TRIGGER falha_pessoas BEFORE INSERT ON Pessoas "
+                            + "BEGIN SELECT RAISE(ABORT, 'FALHA_DE_PROVA'); END;";
+            cmd.ExecuteNonQuery();
+        }
+        destinoPre.Dispose();
+        SqliteConnection.ClearAllPools();
+
+        var svc = CriarServico(new DatabaseConfigStore(_dir));
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => svc.ExecutarAsync(destinoCfg));
+
+        var contextual = Assert.IsType<InvalidOperationException>(ex);
+        Assert.StartsWith("Falha ao copiar Pessoa (Pessoas) no provedor ", contextual.Message);
+        Assert.Contains("Pessoa", ex.Message);
+        Assert.Contains("Pessoas", ex.Message);
+        Assert.Contains("Sqlite", ex.Message);
+        Assert.Contains("FALHA_DE_PROVA", ex.Message);
+
+        var inner = ex.InnerException;
+        while (inner is not null && !inner.Message.Contains("FALHA_DE_PROVA"))
+            inner = inner.InnerException;
+        Assert.NotNull(inner);
+    }
+
+    [Fact]
+    public async Task Executar_CopiaTodasAsEntidadesDoModeloSemListaHardcoded()
+    {
+        var pessoa = new Models.Financeiro.Pessoa { Nome = "Ana" };
+        _origem.Pessoas.Add(pessoa);
+        _origem.Lembretes.Add(new Models.Financeiro.Lembrete
+        {
+            Pessoa = pessoa,
+            Texto = "Lembrete de teste",
+            Data = new DateOnly(2026, 12, 3)
+        });
+        _origem.Projetos.Add(new Models.Financeiro.Projeto
+        {
+            Descricao = "Projeto de teste",
+            Pessoa = pessoa,
+            DataContratacao = new DateOnly(2026, 12, 1),
+            ValorContratado = 10m
+        });
+        _origem.SaveChanges();
+        Assert.Equal(1, _origem.Lembretes.Count());
+
+        var destinoCfg = ConfigDestino();
+        await CriarServico(new DatabaseConfigStore(_dir)).ExecutarAsync(destinoCfg);
+
+        using var destino = new AppDbContext(DbContextOptionsBuilderFactory.Build<AppDbContext>(destinoCfg));
+
+        var entidadesVerificadas = new List<string>();
+        foreach (var entityType in _origem.Model.GetEntityTypes())
+        {
+            var tabela = entityType.GetTableName();
+            if (string.IsNullOrEmpty(tabela)) continue;
+
+            var metodo = typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!
+                .MakeGenericMethod(entityType.ClrType);
+            var origemQuery = (IQueryable)metodo.Invoke(_origem, null)!;
+            var destinoQuery = (IQueryable)metodo.Invoke(destino, null)!;
+            var totalOrigem = Contar(origemQuery);
+            var totalDestino = Contar(destinoQuery);
+
+            Assert.True(totalOrigem == totalDestino,
+                $"Entidade {entityType.DisplayName()} (tabela {tabela}): " +
+                $"origem={totalOrigem}, destino={totalDestino}.");
+            entidadesVerificadas.Add(tabela);
+        }
+
+        // Garante que a verificação não passou vazia e que as tabelas com dados
+        // de fato foram conferidas, inclusive as de zero linhas.
+        Assert.NotEmpty(entidadesVerificadas);
+        Assert.Contains("Lembretes", entidadesVerificadas);
+        Assert.Equal(1, destino.Set<Models.Financeiro.Lembrete>().Count());
+    }
+
+    [Fact]
+    public void DescobrirEntidades_RetornaTodasAsEntidadesComNomeDeTabela()
+    {
+        var esperadas = _origem.Model.GetEntityTypes()
+            .Where(e => !string.IsNullOrEmpty(e.GetTableName()))
+            .Select(e => (Entidade: e.DisplayName(), Tabela: e.GetTableName()))
+            .OrderBy(t => t.Entidade, StringComparer.Ordinal)
+            .ToList();
+
+        var obtidas = DatabaseSwitchService.DescobrirEntidades(_origem.Model)
+            .Select(e => (Entidade: e.DisplayName(), Tabela: e.GetTableName()))
+            .OrderBy(t => t.Entidade, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.NotEmpty(esperadas);
+        Assert.Equal(esperadas, obtidas);
+    }
+
+    private static int Contar(IQueryable query)
+    {
+        var metodo = typeof(DatabaseSwitchServiceTests)
+            .GetMethod(nameof(ContarGenerico),
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .MakeGenericMethod(query.ElementType);
+        return (int)metodo.Invoke(null, new object[] { query })!;
+    }
+
+    private static int ContarGenerico<T>(IQueryable query) => ((IQueryable<T>)query).Count();
+
     public void Dispose()
     {
         _origem.Dispose();

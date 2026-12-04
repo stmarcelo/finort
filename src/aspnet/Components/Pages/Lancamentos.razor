@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @inherits AppComponentBase
 @using System.Globalization
+@using Finort.Components.Shared
 @inject LancamentoService LancamentoService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -46,10 +47,10 @@
                         <CategoriaSelect Label="Categoria" Placeholder="Todas" PermitirNovo="false"
                                          @bind-Value="_filtroCategoria" />
                     </MudItem>
-                    <MudItem xs="12" md="6" lg="3">
+                    <MudItem xs="12">
                         <div class="d-flex ga-2">
-                            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="FiltrarAsync">Filtrar</MudButton>
-                            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="LimparFiltro">Limpar filtro</MudButton>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterList" OnClick="FiltrarAsync">Filtrar</MudButton>
+                            <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Filled.Clear" OnClick="LimparFiltro">Limpar filtro</MudButton>
                         </div>
                     </MudItem>
                 </MudGrid>
@@ -176,6 +177,8 @@
         </MudTable>
     </MudItem>
 </MudGrid>
+
+<ScrollToTop />
 
 @code {
     private sealed record LinhaGrid(Lancamento? Lancamento, DateOnly Dia, decimal Subtotal);

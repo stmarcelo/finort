@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @inherits AppComponentBase
 @using Finort.Components.Dialogs
+@using Finort.Components.Shared
 @inject CartaoCreditoService CartaoCreditoService
 @inject LancamentoService LancamentoService
 @inject FaturaService FaturaService
@@ -69,7 +70,15 @@
                        OnClick="FecharFatura">Fechar fatura</MudButton>
         }
     </MudItem>
+</MudGrid>
 
+<div style="position: sticky; top: var(--mud-appbar-height); z-index: 1100; background-color: var(--mud-palette-background); padding: 4px 0;">
+    <MudToolBar Class="px-0" Style="height:40px;">
+        <MudButton Variant="@gVariant" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AdicionarLancamento">Adicionar</MudButton>
+    </MudToolBar>
+</div>
+
+<MudGrid>
     @if (_reembolsos.Count > 0)
     {
         <MudItem xs="12">
@@ -195,14 +204,9 @@
         </MudItem>
     }
 
-    <MudItem xs="12">
-        <MudToolBar>
-            <MudButton Variant="@gVariant" StartIcon="@Icons.Material.Filled.Add" OnClick="AdicionarLancamento">Adicionar</MudButton>
-            <MudSpacer />
-            <MudButton Variant="@gVariant" OnClick="AbrirHistorico">Histórico</MudButton>
-        </MudToolBar>
-    </MudItem>
 </MudGrid>
+
+<ScrollToTop />
 
 @code {
     [Parameter] public Guid Id { get; set; }
@@ -506,15 +510,6 @@
         {
             Snackbar.Add(ex.Message, Severity.Error);
         }
-    }
-
-    private async Task AbrirHistorico()
-    {
-        var parameters = new DialogParameters<FaturaHistoricoDialog>
-        {
-            { x => x.CartaoCreditoId, Id }
-        };
-        await DialogService.ShowAsync<FaturaHistoricoDialog>("Histórico de Faturas", parameters);
     }
 
     private async Task AbrirReembolsosGrupo(Guid pessoaId, string pessoaNome)

@@ -140,6 +140,7 @@ public class CartaoCreditoService
         CartaoCredito cartao, string banco, string ultimos4Digitos, int melhorDiaCompra, int diaVencimento, decimal limite, Guid? contaId)
     {
         ValidarDias(melhorDiaCompra, diaVencimento);
+        DbAttach.ParaAtualizacao(_db, cartao);
         cartao.Banco = banco.Trim();
         cartao.Ultimos4Digitos = ultimos4Digitos.Trim();
         cartao.MelhorDiaCompra = melhorDiaCompra;

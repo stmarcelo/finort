@@ -22,9 +22,11 @@
     <MudItem xs="6" sm="3" md="2">
         <MudDatePicker T="DateTime?" Label="Até" @bind-Date="_ate" />
     </MudItem>
-    <MudItem xs="12" sm="3" md="2">
-        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" FullWidth
-                   OnClick="CarregarProventos">filtrar</MudButton>
+    <MudItem xs="12" Class="d-flex align-center gap-2">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterList"
+                   OnClick="CarregarProventos">Filtrar</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Filled.Clear"
+                   OnClick="LimparAsync">Limpar filtro</MudButton>
     </MudItem>
 </MudGrid>
 
@@ -75,7 +77,17 @@ else
     private List<InvestimentoService.ProventoRelatorioLinha> _linhas = new();
     private List<(TipoInvestimento Tipo, decimal Total)> _subtotais = new();
 
-    protected override async Task OnInitializedAsync() => await CarregarProventos();
+    protected override async Task OnInitializedAsync()
+    {
+        AplicarPeriodoPadrao();
+        await CarregarProventos();
+    }
+
+    private void AplicarPeriodoPadrao()
+    {
+        _de = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        _ate = DateTime.Today;
+    }
 
     private static string RotuloTipo(TipoInvestimento tipo)
         => tipo switch
@@ -103,5 +115,11 @@ else
                 .ToList();
         }
         catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+    }
+
+    private async Task LimparAsync()
+    {
+        AplicarPeriodoPadrao();
+        await CarregarProventos();
     }
 }

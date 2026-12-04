@@ -3,6 +3,8 @@
 @inherits AppComponentBase
 @using Finort.Models.Configuration
 @using Finort.Components.Dialogs
+@using MySqlConnector
+@using Finort.Services
 @inject AuthService AuthService
 @inject DatabaseConfigStore DbStore
 @inject DatabaseSwitchService SwitchService
@@ -24,12 +26,37 @@
             <MudRadioGroup T="string" Value="@_provider"
                            ValueChanged="EventCallback.Factory.Create<string>(this, AoMudarProvider)">
                 <MudRadio T="string" Value="@("Sqlite")">SQLite local (padrão)</MudRadio>
-                <MudRadio T="string" Value="@("MySql")" Disabled="true">MySQL</MudRadio>
+                <MudRadio T="string" Value="@("MySql")">MySQL</MudRadio>
             </MudRadioGroup>
             @if (_provider == "MySql")
             {
-                <MudTextField T="string" Label="Connection string" Variant="@gVariant"
-                              Lines="3" @bind-Value="_connectionString" />
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" sm="8">
+                        <MudTextField T="string" Label="Servidor" Variant="@gVariant"
+                                      @bind-Value="_mysqlServidor" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudNumericField T="int" Label="Porta" Variant="@gVariant"
+                                         Min="1" Max="65535" @bind-Value="_mysqlPorta" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Label="Banco de dados" Variant="@gVariant"
+                                      @bind-Value="_mysqlBanco" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Label="Usuário" Variant="@gVariant"
+                                      @bind-Value="_mysqlUsuario" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField T="string" Label="Senha" Variant="@gVariant"
+                                      InputType="InputType.Password" @bind-Value="_mysqlSenha" />
+                    </MudItem>
+                </MudGrid>
+            }
+            else
+            {
+                <MudTextField T="string" Label="Arquivo SQLite" Variant="@gVariant"
+                              Class="mt-2" @bind-Value="_connectionString" />
             }
             @if (_testando || _salvando)
             {
@@ -127,7 +154,7 @@
     <div class="switch-overlay">
         <MudPaper Class="switch-overlay-card" Elevation="8">
             <MudProgressCircular Indeterminate="true" Size="Size.Large" />
-            <MudText Typo="Typo.body1" Class="mt-3" Style="font-weight:600">Trocando banco de dados...</MudText>
+            <MudText Typo="Typo.body1" Class="mt-3" Style="font-weight:600">@_fase</MudText>
             <MudText Typo="Typo.caption" Class="mt-1">Migrando schema e copiando todos os dados. Isso pode levar alguns segundos.</MudText>
         </MudPaper>
     </div>
@@ -172,8 +199,21 @@
     private string _providerCorrente = "Sqlite";
     private string _connectionString = "";
 
+    private string _mysqlServidor = "";
+    private int _mysqlPorta = 3306;
+    private string _mysqlBanco = "";
+    private string _mysqlUsuario = "";
+    private string _mysqlSenha = "";
+    private MySqlConnectionStringBuilder? _mysqlBase;
+
+    private bool MySqlPreenchido =>
+        !string.IsNullOrWhiteSpace(_mysqlServidor)
+        && !string.IsNullOrWhiteSpace(_mysqlBanco)
+        && !string.IsNullOrWhiteSpace(_mysqlUsuario);
+
     private bool _testando;
     private bool _salvando;
+    private string _fase = "";
     private bool _gerandoBackup;
     private byte[]? _arquivoRestauracao;
     private bool _restauracaoEmAndamento;
@@ -192,33 +232,93 @@
         var config = DbStore.Get();
         _providerCorrente = string.Equals(config.Provider, "MySql", StringComparison.OrdinalIgnoreCase) ? "MySql" : "Sqlite";
         _provider = _providerCorrente;
-        _connectionString = _provider == "MySql" ? config.MySql.ConnectionString : config.Sqlite.ConnectionString;
+        _connectionString = config.Sqlite.ConnectionString;
+        CarregarCamposMySql(config.MySql.ConnectionString);
     }
 
     private void AoMudarProvider(string provider)
     {
         _provider = provider;
         var config = DbStore.Get();
-        _connectionString = provider == "MySql" ? config.MySql.ConnectionString : config.Sqlite.ConnectionString;
+        _connectionString = config.Sqlite.ConnectionString;
+        CarregarCamposMySql(config.MySql.ConnectionString);
+    }
+
+    private void CarregarCamposMySql(string connectionString)
+    {
+        try
+        {
+            var builder = new MySqlConnectionStringBuilder(connectionString);
+            _mysqlServidor = builder.Server;
+            _mysqlPorta = builder.Port == 0 ? 3306 : (int)builder.Port;
+            _mysqlBanco = builder.Database;
+            _mysqlUsuario = builder.UserID;
+            _mysqlSenha = builder.Password;
+            _mysqlBase = builder;
+        }
+        catch
+        {
+            _mysqlServidor = "";
+            _mysqlPorta = 3306;
+            _mysqlBanco = "";
+            _mysqlUsuario = "";
+            _mysqlSenha = "";
+            _mysqlBase = new MySqlConnectionStringBuilder();
+        }
+    }
+
+    /// <summary>Monta a connection string a partir dos campos, preservando opções extras
+    /// da conexão original (SSL etc.). A senha nunca é exibida em texto claro na tela.</summary>
+    private string MontarConnectionStringMySql()
+    {
+        var builder = _mysqlBase is null
+            ? new MySqlConnectionStringBuilder()
+            : new MySqlConnectionStringBuilder(_mysqlBase.ConnectionString);
+        builder.Server = _mysqlServidor?.Trim() ?? "";
+        builder.Port = (uint)(_mysqlPorta <= 0 ? 3306 : _mysqlPorta);
+        builder.Database = _mysqlBanco?.Trim() ?? "";
+        builder.UserID = _mysqlUsuario?.Trim() ?? "";
+        builder.Password = _mysqlSenha ?? "";
+        return builder.ConnectionString;
+    }
+
+    private static bool MesmaConexaoMySql(string a, string b)
+    {
+        try
+        {
+            return new MySqlConnectionStringBuilder(a).ConnectionString
+                == new MySqlConnectionStringBuilder(b).ConnectionString;
+        }
+        catch
+        {
+            return a == b;
+        }
     }
 
     private DatabaseConfig MontarConfigDestino() => new()
     {
         Provider = _provider,
         Sqlite = new() { ConnectionString = _provider == "Sqlite" ? _connectionString : DbStore.Get().Sqlite.ConnectionString },
-        MySql = new() { ConnectionString = _provider == "MySql" ? _connectionString : DbStore.Get().MySql.ConnectionString }
+        MySql = new() { ConnectionString = _provider == "MySql" ? MontarConnectionStringMySql() : DbStore.Get().MySql.ConnectionString }
     };
 
     private async Task TestarConexao()
     {
         if (_testando || _salvando) return;
-        _testando = true;
+        if (_provider == "MySql" && !MySqlPreenchido)
+        {
+            Snackbar.Add("Preencha servidor, banco de dados e usuário.", Severity.Warning);
+            return;
+        }
         try
         {
+            _testando = true;
+            StateHasChanged();
+            await Task.Yield();
             await SwitchService.TestarConexaoAsync(MontarConfigDestino());
             Snackbar.Add("Conexão OK.", Severity.Success);
         }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+        catch (Exception ex) { Snackbar.Add(DescritorErro.Descrever(ex), Severity.Error); }
         finally { _testando = false; }
     }
 
@@ -258,17 +358,22 @@
             Snackbar.Add("Senha de backup atualizada.", Severity.Success);
             FecharSenhaBackup();
         }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+        catch (Exception ex) { Snackbar.Add(DescritorErro.Descrever(ex), Severity.Error); }
     }
 
     private async Task TrocarBanco()
     {
         if (_testando || _salvando) return;
+        if (_provider == "MySql" && !MySqlPreenchido)
+        {
+            Snackbar.Add("Preencha servidor, banco de dados e usuário.", Severity.Warning);
+            return;
+        }
         var destino = MontarConfigDestino();
         var atual = DbStore.Get();
         var semMudanca = destino.Provider == atual.Provider &&
             (destino.Provider != "Sqlite"
-                ? destino.MySql.ConnectionString == atual.MySql.ConnectionString
+                ? MesmaConexaoMySql(destino.MySql.ConnectionString, atual.MySql.ConnectionString)
                 : destino.Sqlite.ConnectionString == atual.Sqlite.ConnectionString);
         if (semMudanca)
         {
@@ -282,19 +387,25 @@
             "Copiar e trocar");
         if (confirm != true) return;
 
-        _salvando = true;
-        StateHasChanged();
         try
         {
+            _salvando = true;
+            _fase = "Testando conexão...";
+            StateHasChanged();
+            await Task.Yield();
             await SwitchService.TestarConexaoAsync(destino);
+            _fase = "Migrando e copiando dados...";
+            StateHasChanged();
+            await Task.Yield();
             await SwitchService.ExecutarAsync(destino);
             Snackbar.Add($"Banco trocado para {_provider}.", Severity.Success);
             Navigation.NavigateTo("/", forceLoad: true);
         }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+        catch (Exception ex) { Snackbar.Add($"Falha na troca. {DescritorErro.Descrever(ex)}", Severity.Error); }
         finally
         {
             _salvando = false;
+            _fase = "";
             StateHasChanged();
         }
     }
@@ -330,7 +441,7 @@
             if (senha is not null)
                 await BaixarBackupAsync(senha);
         }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+        catch (Exception ex) { Snackbar.Add(DescritorErro.Descrever(ex), Severity.Error); }
         finally { _gerandoBackup = false; }
     }
 
@@ -437,7 +548,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(DescritorErro.Descrever(ex), Severity.Error);
             _excluindoDados = false;
             _etapaExclusao = 0;
         }

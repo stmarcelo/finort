@@ -74,6 +74,7 @@ public class ProvisaoService
 
     public async Task AtualizarAsync(Provisao alvo, Provisao dados)
     {
+        DbAttach.ParaAtualizacao(_db, alvo);
         alvo.Onde = dados.Onde;
         alvo.Frequencia = dados.Frequencia;
         alvo.Dia = dados.Dia;

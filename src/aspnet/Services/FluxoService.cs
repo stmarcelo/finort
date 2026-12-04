@@ -10,6 +10,13 @@ public class FluxoService
     private static readonly DateOnly PisoHistorico = new(2000, 1, 1);
 
     private readonly AppDbContext _db;
+    private readonly Dictionary<(int Ano, int Mes, int Dias), FluxoMensal> _cache = new();
+    private DateOnly? _primeiroDado;
+    private bool _primeiroDadoCalculado;
+    private List<FaturaInfo>? _faturas;
+    private Dictionary<(Guid CartaoId, int Ano, int Mes), decimal>? _pagamentosPorCartaoMes;
+
+    private sealed record FaturaInfo(Guid CartaoId, int Ano, int Mes, decimal ValorTotal);
 
     public FluxoService(AppDbContext db)
     {
@@ -22,6 +29,10 @@ public class FluxoService
 
     private async Task<FluxoMensal> ObterCardInternoAsync(int ano, int mes, int diasAntecipacao, int profundidade)
     {
+        var chave = (ano, mes, diasAntecipacao);
+        if (_cache.TryGetValue(chave, out var emCache))
+            return emCache;
+
         var inicioMes = new DateOnly(ano, mes, 1);
 
         // A janela do mês é a mesma do Radar (JanelaFluxo): com antecipação, o mês M
@@ -30,8 +41,8 @@ public class FluxoService
 
         var lancamentos = await _db.Lancamentos
             .Where(l => l.CartaoCreditoId != null
-                ? l.DataVencimentoCartao <= fimJanela
-                : l.Data <= fimJanela)
+                ? l.DataVencimentoCartao >= inicioJanela && l.DataVencimentoCartao <= fimJanela
+                : l.Data >= inicioJanela && l.Data <= fimJanela)
             .Select(l => new
             {
                 l.Id,
@@ -47,7 +58,12 @@ public class FluxoService
             })
             .ToListAsync();
 
-        var projecoesMes = await ProvisaoAgenda.ProjetarAsync(_db, inicioJanela, fimJanela);
+        // Provisões só projetam do mês corrente para frente; meses passados não têm
+        // projeções e não precisam recarregar provisões/meses fechados.
+        var mesCorrente = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var projecoesMes = fimJanela < mesCorrente
+            ? new List<(DateOnly Data, Provisao Provisao)>()
+            : await ProvisaoAgenda.ProjetarAsync(_db, inicioJanela, fimJanela);
 
         // Despesas de conta: janela (da+1/m até da/m+1), SEM despesas de cartão
         // (faturas de cartão são exibidas separadamente e subtraídas do saldo do mês)
@@ -144,7 +160,17 @@ public class FluxoService
         // visão gerencial (janela D, cartões por vencimento, inclui pendentes e
         // projeções). Misturar os dois conceitos quebrava o transporte entre meses.
         decimal saldoAnterior;
-        if (profundidade < 120)
+        var primeiroDado = await PrimeiroDadoAsync();
+        var recuar = profundidade < 120;
+        if (recuar && primeiroDado is not null)
+        {
+            // O mês anterior só precisa ser calculado se a janela dele ainda alcança
+            // o dado mais antigo (a antecipação puxa dias do mês seguinte).
+            var (_, fimJanelaAnterior) = JanelaFluxo.DeMes(
+                new DateOnly(anoAnterior, mesAnterior, 1), diasAntecipacao);
+            recuar = fimJanelaAnterior >= primeiroDado.Value;
+        }
+        if (recuar)
         {
             var cardAnterior = await ObterCardInternoAsync(anoAnterior, mesAnterior, diasAntecipacao, profundidade + 1);
             saldoAnterior = cardAnterior.SaldoAcumulado;
@@ -158,27 +184,71 @@ public class FluxoService
         var totalCartoes = itensComStatus.Sum(c => c.Total);
         var saldoMes = receitas - despesas - totalCartoes;
 
-        return new FluxoMensal(ano, mes, receitas, despesas, itensComStatus,
+        var resultado = new FluxoMensal(ano, mes, receitas, despesas, itensComStatus,
             saldoAnterior, saldoMes, saldoAnterior + saldoMes,
             ReceitasPagas: receitasPagas, DespesasPagas: despesasPagas,
             TotalReembolsos: totalReembolsos,
             LabelReembolsos: labelReembolsos);
+        _cache[chave] = resultado;
+        return resultado;
+    }
+
+    /// <summary>Data mais antiga com dados. Limita a recursão do saldo anterior ao período
+    /// real, em vez de varrer os 120 meses fixos (o que dominava o tempo no MySQL remoto).</summary>
+    private async Task<DateOnly?> PrimeiroDadoAsync()
+    {
+        if (_primeiroDadoCalculado) return _primeiroDado;
+        _primeiroDadoCalculado = true;
+
+        DateOnly? menor = null;
+        void Considerar(DateOnly? d)
+        {
+            if (d is not null && (menor is null || d < menor)) menor = d;
+        }
+
+        Considerar(await _db.Lancamentos.MinAsync(l => (DateOnly?)l.Data));
+        Considerar(await _db.Reembolsos.MinAsync(r => (DateOnly?)r.Vencimento));
+        Considerar(await _db.MesesFechados
+            .OrderBy(m => m.Ano).ThenBy(m => m.Mes)
+            .Select(m => (DateOnly?)new DateOnly(m.Ano, m.Mes, 1))
+            .FirstOrDefaultAsync());
+        Considerar(await _db.Faturas
+            .OrderBy(f => f.AnoReferencia).ThenBy(f => f.MesReferencia)
+            .Select(f => (DateOnly?)new DateOnly(f.AnoReferencia, f.MesReferencia, 1))
+            .FirstOrDefaultAsync());
+
+        _primeiroDado = menor;
+        return _primeiroDado;
     }
 
     private async Task<bool> FaturaPagaAsync(Guid cartaoId, int ano, int mes)
     {
-        var fatura = await _db.Faturas.AsNoTracking().FirstOrDefaultAsync(f =>
-            f.CartaoCreditoId == cartaoId && f.AnoReferencia == ano &&
-            f.MesReferencia == mes && f.Fechada);
+        await CarregarDadosFaturasAsync();
+        var fatura = _faturas!.FirstOrDefault(f =>
+            f.CartaoId == cartaoId && f.Ano == ano && f.Mes == mes);
         if (fatura is null) return false;
 
-        var inicio = new DateOnly(ano, mes, 1);
-        var fim = inicio.AddMonths(1);
-        var pago = await _db.Lancamentos
-            .Where(l => l.Tipo == LancamentoTipo.Transferencia && l.CartaoCreditoId == cartaoId &&
-                        l.Valor > 0m && l.Data >= inicio && l.Data < fim)
-            .SumAsync(l => (decimal?)l.Valor) ?? 0m;
+        _pagamentosPorCartaoMes!.TryGetValue((cartaoId, ano, mes), out var pago);
         return pago >= Math.Abs(fatura.ValorTotal);
+    }
+
+    private async Task CarregarDadosFaturasAsync()
+    {
+        if (_faturas is not null) return;
+
+        _faturas = await _db.Faturas.AsNoTracking()
+            .Where(f => f.Fechada)
+            .Select(f => new FaturaInfo(f.CartaoCreditoId, f.AnoReferencia, f.MesReferencia, f.ValorTotal))
+            .ToListAsync();
+
+        var pagamentos = await _db.Lancamentos.AsNoTracking()
+            .Where(l => l.Tipo == LancamentoTipo.Transferencia && l.CartaoCreditoId != null && l.Valor > 0m)
+            .Select(l => new { CartaoId = l.CartaoCreditoId!.Value, l.Data, l.Valor })
+            .ToListAsync();
+
+        _pagamentosPorCartaoMes = pagamentos
+            .GroupBy(p => (p.CartaoId, p.Data.Year, p.Data.Month))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Valor));
     }
 
     private static DateOnly DataVencimentoCartao((DateOnly Data, Provisao Provisao) projecao)

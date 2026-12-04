@@ -1,6 +1,7 @@
 @page "/contas/{Id:guid}/extrato"
 @attribute [Authorize]
 @inherits AppComponentBase
+@using Finort.Components.Shared
 @inject ExtratoContaService ExtratoService
 @inject LancamentoService LancamentoService
 @inject ContaService ContaService
@@ -235,6 +236,8 @@
         </MudItem>
     }
 </MudGrid>
+
+<ScrollToTop />
 
 @code {
     [Parameter] public Guid Id { get; set; }

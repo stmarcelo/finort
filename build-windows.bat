@@ -8,7 +8,7 @@ echo.
 set CONFIGURATION=Release
 set RUNTIME=win-x64
 set PROJECT=src\aspnet\Finort.csproj
-set OUTPUT=src\aspnet\bin\Release\net9.0\%RUNTIME%\publish
+set OUTPUT=src\aspnet\bin\Release\net10.0\%RUNTIME%\publish
 set INSTALLER_SCRIPT=installer\finort.iss
 
 :: Ler versao do Version.props
@@ -71,7 +71,7 @@ echo === Build concluido com sucesso! ===
 if defined ISCC (
     echo Installer: releases\finort-%VERSION%-win-x64-setup.exe
 ) else (
-    echo Publicacao: src\aspnet\bin\Release\net9.0\win-x64\publish\
+    echo Publicacao: src\aspnet\bin\Release\net10.0\win-x64\publish\
     echo Para criar o instalador, instale o Inno Setup e execute novamente.
 )
 goto :end

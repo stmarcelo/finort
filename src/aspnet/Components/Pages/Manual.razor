@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inherits AppComponentBase
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
+@using Finort.Components.Shared
 
 <PageTitle>Manual</PageTitle>
 
@@ -56,26 +56,9 @@
     }
 </MudGrid>
 
-@if (_mostrarBotaoTopo)
-{
-    <div style="position: fixed; bottom: 1.5rem; left: 1.5rem; z-index: 1100;">
-        <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small"
-                OnClick="IrParaTopo" />
-    </div>
-}
-
-<script>
-    window.manualScrollInterop = {
-        init: function (dotNetRef) {
-            window.addEventListener('scroll', function () {
-                dotNetRef.invokeMethodAsync('OnScrollChanged', window.scrollY > 100);
-            });
-        }
-    };
-</script>
+<ScrollToTop />
 
 @code {
-    private bool _mostrarBotaoTopo;
     private string? _secaoSelecionada;
 
     private record SubSecao(string Titulo, List<string> Itens);
@@ -393,7 +376,7 @@
         {
             "Os relatórios por pessoa (menu Relatórios > Receitas por Pessoa ou Despesas por Pessoa) mostram quanto entrou ou saiu de cada pessoa em um período.",
             "Eles abrem com o período do mês na mesma janela dos dias de antecipação do fluxo (do dia D+1 do mês até o dia D do mês seguinte).",
-            "No topo, informe o período (início e fim) e, se quiser, uma pessoa específica. Clique em 'Filtrar' para atualizar ou em 'Limpar' para voltar ao período padrão com todas as pessoas."
+            "No topo, informe o período (início e fim) e, se quiser, uma pessoa específica. Clique em 'Filtrar' para atualizar ou em 'Limpar filtro' para voltar ao período padrão com todas as pessoas."
         }, new()
         {
             new("Receitas por Pessoa — visão geral", new()
@@ -502,26 +485,5 @@
         {
             Navigation.NavigateTo($"/manual#{secao.Id}", forceLoad: true);
         }
-    }
-
-    private async Task IrParaTopo()
-    {
-        await JS.InvokeVoidAsync("window.scrollTo", new { top = 0, behavior = "smooth" });
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            var dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("manualScrollInterop.init", dotNetRef);
-        }
-    }
-
-    [JSInvokable]
-    public void OnScrollChanged(bool showButton)
-    {
-        _mostrarBotaoTopo = showButton;
-        InvokeAsync(StateHasChanged);
     }
 }

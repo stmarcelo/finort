@@ -1,12 +1,15 @@
 using Finort.Data;
 using Finort.Models.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Finort.Services;
 
 public class DatabaseSwitchService
 {
+    private const string PrefixoErroCopia = "Falha ao copiar ";
+
     private static readonly Version MySqlVersion = new(8, 0, 36);
 
     private readonly AppDbContext _origem;
@@ -167,9 +170,16 @@ public class DatabaseSwitchService
         await cmd.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Entidades do modelo que possuem tabela, descobertas a partir do
+    /// <see cref="IModel"/> — sem lista manual — para a cópia acompanhar novas tabelas.</summary>
+    public static IReadOnlyList<IEntityType> DescobrirEntidades(IModel model)
+        => model.GetEntityTypes()
+            .Where(entityType => !string.IsNullOrEmpty(entityType.GetTableName()))
+            .ToList();
+
     protected virtual async Task CopiarDadosAsync(AppDbContext destino, bool ehMySql)
     {
-        var entityTypes = _origem.Model.GetEntityTypes().ToList();
+        var entityTypes = DescobrirEntidades(_origem.Model);
 
         foreach (var entityType in entityTypes)
         {
@@ -181,7 +191,32 @@ public class DatabaseSwitchService
                 .GetMethod(nameof(CopiarTabela), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
                 .MakeGenericMethod(clrType);
 
-            await (Task)method.Invoke(null, new object[] { _origem, destino })!;
+            try
+            {
+                await (Task)method.Invoke(null, new object[] { _origem, destino })!;
+            }
+            catch (Exception ex)
+            {
+                var causa = ex is System.Reflection.TargetInvocationException { InnerException: not null } tie
+                    ? tie.InnerException!
+                    : ex;
+
+                _logger.LogError(causa,
+                    "Falha ao copiar {Entidade} ({Tabela}) no provedor {Provider}.",
+                    entityType.DisplayName(), tableName, destino.Database.ProviderName ?? "?");
+
+                // CopiarTabela já lança com entidade, tabela, provedor e a cadeia
+                // completa; reenvelopar duplicaria a mensagem e perderia o formato.
+                if (causa is InvalidOperationException contextual &&
+                    contextual.Message.StartsWith(PrefixoErroCopia, StringComparison.Ordinal))
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(contextual).Throw();
+
+                throw new InvalidOperationException(
+                    DescritorErro.Descrever(causa,
+                        $"{PrefixoErroCopia}{entityType.DisplayName()} ({tableName}) " +
+                        $"no provedor {destino.Database.ProviderName ?? "?"}"),
+                    causa);
+            }
         }
     }
 
@@ -189,7 +224,18 @@ public class DatabaseSwitchService
     {
         var dados = await origem.Set<T>().AsNoTracking().ToListAsync();
         if (dados.Count == 0) return;
-        destino.Set<T>().AddRange(dados);
-        await destino.SaveChangesAsync();
+        var tabela = destino.Model.FindEntityType(typeof(T))?.GetTableName() ?? typeof(T).Name;
+        try
+        {
+            destino.Set<T>().AddRange(dados);
+            await destino.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"{PrefixoErroCopia}{typeof(T).Name} ({tabela}) " +
+                $"no provedor {destino.Database.ProviderName ?? "?"}. {DescritorErro.Descrever(ex)}",
+                ex);
+        }
     }
 }

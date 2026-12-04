@@ -1,0 +1,54 @@
+@namespace Finort.Components.Shared
+@inherits AppComponentBase
+@inject IJSRuntime JS
+
+@if (_mostrarBotaoTopo)
+{
+    <div style="position: fixed; bottom: 1.5rem; left: 1.5rem; z-index: 1100;">
+        <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small"
+                OnClick="IrParaTopo" />
+    </div>
+}
+
+<script>
+    window.finortScrollToTopInterop = {
+        callback: null,
+        listenerAdded: false,
+        init: function (dotNetRef) {
+            this.callback = dotNetRef;
+            if (!this.listenerAdded) {
+                this.listenerAdded = true;
+                window.addEventListener('scroll', function () {
+                    var interop = window.finortScrollToTopInterop;
+                    if (interop.callback) {
+                        interop.callback.invokeMethodAsync('OnScrollChanged', window.scrollY > 100);
+                    }
+                });
+            }
+            dotNetRef.invokeMethodAsync('OnScrollChanged', window.scrollY > 100);
+        }
+    };
+</script>
+
+@code {
+    private bool _mostrarBotaoTopo;
+
+    private async Task IrParaTopo()
+        => await JS.InvokeVoidAsync("window.scrollTo", new { top = 0, behavior = "smooth" });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("finortScrollToTopInterop.init", dotNetRef);
+        }
+    }
+
+    [JSInvokable]
+    public void OnScrollChanged(bool showButton)
+    {
+        _mostrarBotaoTopo = showButton;
+        InvokeAsync(StateHasChanged);
+    }
+}

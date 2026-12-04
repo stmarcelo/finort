@@ -1,7 +1,7 @@
 @namespace Finort.Components
 @inherits AppComponentBase
 @using Finort.Components.Dialogs
-@inject PessoaService PessoaService
+@inject SelecaoLeituraService SelecaoLeitura
 @inject IDialogService DialogService
 
 <SelecaoBusca Label="@Label" Placeholder="@Placeholder" Class="@Class"
@@ -30,7 +30,7 @@
 
     private async Task RecarregarAsync()
     {
-        var pessoas = await PessoaService.ListarAsync();
+        var pessoas = await SelecaoLeitura.PessoasAsync();
         var opcoes = pessoas.Select(p => new KeyValuePair<Guid, string>(p.Id, p.Nome)).ToList();
         if (IncluirSemPessoa)
             opcoes.Insert(0, new KeyValuePair<Guid, string>(Guid.Empty, "Sem pessoa"));

@@ -19,7 +19,12 @@
     <MudButton Variant="@gVariant" OnClick="IrParaHoje">Hoje</MudButton>
 </div>
 
-<div class="surface-card pa-3">
+@if (_carregando)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-2" />
+}
+
+<div class="surface-card pa-3" style="@(_carregando ? "opacity:0.55; pointer-events:none;" : null)">
     <div class="cal-grid">
         @foreach (var diaSemana in DiasSemana)
         {
@@ -76,6 +81,7 @@
 
     private int _ano;
     private int _mes;
+    private bool _carregando;
     private CalendarioMes? _dadosMes;
     private Dictionary<DateOnly, IReadOnlyList<CompromissoItem>> _porDia = new();
     private List<Celula> _celulas = new();
@@ -112,6 +118,9 @@
 
     private async Task CarregarAsync()
     {
+        _carregando = true;
+        StateHasChanged();
+        await Task.Yield();
         try
         {
             _dadosMes = await CalendarioService.ObterMesAsync(_ano, _mes);
@@ -120,6 +129,11 @@
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
         }
     }
 

@@ -6,7 +6,7 @@
 @inject IDialogService DialogService
 @inject VersionCheckService VersionService
 @inject ISnackbar Snackbar
-@inject AppDbContext Db
+@inject IDbContextFactory<AppDbContext> DbFactory
 @using Finort.Components.Dialogs
 @using Finort.Services
 @using Finort.Data
@@ -257,7 +257,10 @@
     {
         try
         {
-            var config = await Db.Configuracoes.FirstOrDefaultAsync();
+            // Contexto próprio: este check roda em background (_ = ...) e não pode
+            // compartilhar o DbContext com a página que está carregando ao mesmo tempo.
+            await using var db = DbFactory.CreateDbContext();
+            var config = await db.Configuracoes.FirstOrDefaultAsync();
             if (config is not null && config.UltimaVerificacaoVersao.HasValue)
             {
                 var horasDesdeUltima = (DateTime.Now - config.UltimaVerificacaoVersao.Value).TotalHours;
@@ -281,7 +284,7 @@
             {
                 config.UltimaVerificacaoVersao = DateTime.Now;
                 config.VersaoConhecida = versao.TagName;
-                await Db.SaveChangesAsync();
+                await db.SaveChangesAsync();
             }
         }
         catch

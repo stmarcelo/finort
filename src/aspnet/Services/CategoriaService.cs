@@ -43,12 +43,14 @@ public class CategoriaService
 
     public async Task AtualizarCategoriaAsync(Categoria categoria, string nome)
     {
+        DbAttach.ParaAtualizacao(_db, categoria);
         categoria.Nome = NormalizarNome(nome);
         await _db.SaveChangesAsync();
     }
 
     public async Task AtualizarSubcategoriaAsync(Subcategoria subcategoria, string nome)
     {
+        DbAttach.ParaAtualizacao(_db, subcategoria);
         subcategoria.Nome = NormalizarNome(nome);
         await _db.SaveChangesAsync();
     }

@@ -51,7 +51,10 @@ builder.Services.AddRazorComponents()
 builder.Services.AddMudServices();
 
 builder.Services.AddSingleton(sp => new SetupKeyStore(builder.Environment.ContentRootPath));
-builder.Services.AddScoped<CredenciaisStartup>();
+// Serviços de dados são transient: cada componente/serviço recebe o próprio
+// AppDbContext (também transient). No Blazor Server os componentes inicializam em
+// paralelo; um contexto scoped compartilhado lança "A second operation was started...".
+builder.Services.AddTransient<CredenciaisStartup>();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthenticationCore();
@@ -62,34 +65,34 @@ builder.Services.RemoveAll<AuthenticationStateProvider>();
 builder.Services.AddScoped<LoginState>();
 builder.Services.AddScoped<ScopedAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<ScopedAuthenticationStateProvider>());
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<AuthLoginService>();
-builder.Services.AddScoped<PessoaService>();
-builder.Services.AddScoped<CategoriaService>();
-builder.Services.AddScoped<ContaService>();
-builder.Services.AddScoped<LancamentoService>();
-builder.Services.AddScoped<CartaoCreditoService>();
-builder.Services.AddScoped<FaturaService>();
-builder.Services.AddScoped<ReembolsoService>();
-builder.Services.AddScoped<ProvisaoService>();
-builder.Services.AddScoped<CalendarioService>();
-builder.Services.AddScoped<FluxoService>();
-builder.Services.AddScoped<FechamentoService>();
-builder.Services.AddScoped<ExtratoContaService>();
-builder.Services.AddScoped<InvestimentoService>();
-builder.Services.AddScoped<DashboardService>();
-builder.Services.AddScoped<RadarService>();
-builder.Services.AddScoped<ProjetoService>();
-builder.Services.AddScoped<ProjetoRelatorioService>();
-builder.Services.AddScoped<ReceitaRelatorioService>();
-builder.Services.AddScoped<DespesaRelatorioService>();
-builder.Services.AddScoped<CategoriaRelatorioService>();
-builder.Services.AddScoped<ReembolsoRelatorioService>();
-builder.Services.AddScoped<BackupRestoreService>();
-builder.Services.AddScoped<LembreteService>();
+builder.Services.AddTransient<AuthService>();
+builder.Services.AddTransient<AuthLoginService>();
+builder.Services.AddTransient<PessoaService>();
+builder.Services.AddTransient<CategoriaService>();
+builder.Services.AddTransient<ContaService>();
+builder.Services.AddTransient<LancamentoService>();
+builder.Services.AddTransient<CartaoCreditoService>();
+builder.Services.AddTransient<FaturaService>();
+builder.Services.AddTransient<ReembolsoService>();
+builder.Services.AddTransient<ProvisaoService>();
+builder.Services.AddTransient<CalendarioService>();
+builder.Services.AddTransient<FluxoService>();
+builder.Services.AddTransient<FechamentoService>();
+builder.Services.AddTransient<ExtratoContaService>();
+builder.Services.AddTransient<InvestimentoService>();
+builder.Services.AddTransient<DashboardService>();
+builder.Services.AddTransient<RadarService>();
+builder.Services.AddTransient<ProjetoService>();
+builder.Services.AddTransient<ProjetoRelatorioService>();
+builder.Services.AddTransient<ReceitaRelatorioService>();
+builder.Services.AddTransient<DespesaRelatorioService>();
+builder.Services.AddTransient<CategoriaRelatorioService>();
+builder.Services.AddTransient<ReembolsoRelatorioService>();
+builder.Services.AddTransient<BackupRestoreService>();
+builder.Services.AddTransient<LembreteService>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<TokenService>();
-builder.Services.AddScoped<EmailService>();
+builder.Services.AddTransient<TokenService>();
+builder.Services.AddTransient<EmailService>();
 builder.Services.AddHttpClient<VersionCheckService>();
 builder.Services.AddSingleton<AppUpdateService>();
 builder.Services.AddSingleton(TurnstileConfig.FromConfiguration(builder.Configuration));
@@ -99,18 +102,14 @@ builder.Services.AddSingleton(sp => new DatabaseConfigStore(
     builder.Environment.ContentRootPath,
     sp.GetRequiredService<SecretProtector>()));
 
-builder.Services.AddScoped<AppDbContext>(sp =>
-{
-    var config = sp.GetRequiredService<DatabaseConfigStore>().Get();
-    if (string.Equals(config.Provider, "MySql", StringComparison.OrdinalIgnoreCase))
-        return new MySqlAppDbContext(DbContextOptionsBuilderFactory.Build<MySqlAppDbContext>(
-            config, new MySqlServerVersion(new Version(8, 0, 36))));
-    return new AppDbContext(DbContextOptionsBuilderFactory.Build<AppDbContext>(config));
-});
+builder.Services.AddSingleton<IDbContextFactory<AppDbContext>, RuntimeAppDbContextFactory>();
+builder.Services.AddTransient<AppDbContext>(sp =>
+    sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
+builder.Services.AddTransient<SelecaoLeituraService>();
 
-builder.Services.AddScoped<DatabaseMigrator>();
-builder.Services.AddScoped<DatabaseSwitchService>();
-builder.Services.AddScoped<SeedDataService>();
+builder.Services.AddTransient<DatabaseMigrator>();
+builder.Services.AddTransient<DatabaseSwitchService>();
+builder.Services.AddTransient<SeedDataService>();
 
 var app = builder.Build();
 

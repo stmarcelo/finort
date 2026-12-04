@@ -1,7 +1,7 @@
 # Finort — Finanças Norteadas
 
 [![GitHub Release](https://img.shields.io/github/v/release/stmarcelo/finort?include_prereleases&label=release&logo=github)](https://github.com/stmarcelo/finort/releases)
-[![.NET 9](https://img.shields.io/badge/.NET-9-512BD4)](https://dotnet.microsoft.com/download/dotnet/9.0)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Blazor Server](https://img.shields.io/badge/Blazor-Server-593d9c)](https://learn.microsoft.com/aspnet/core/blazor)
 [![MudBlazor 8](https://img.shields.io/badge/MudBlazor-8-594AE2)](https://mudblazor.com)
 [![EF Core 9](https://img.shields.io/badge/EF%20Core-9-688047)](https://learn.microsoft.com/ef/core)
@@ -10,7 +10,7 @@
 
 Aplicação web de controle financeiro pessoal, com foco em privacidade: todos os dados ficam sob seu controle (banco local), com backup criptografado e sem qualquer serviço externo além da verificação opcional de versão.
 
-Construída em **.NET 9 / Blazor Server**, interface responsiva com **MudBlazor**, banco de dados **SQLite ou MySQL** (troca dinâmica em runtime), relatórios em PDF, cartões de crédito com faturas, provisões projetadas, investimentos e lembretes pessoais integrados ao calendário.
+Construída em **.NET 10 / Blazor Server**, interface responsiva com **MudBlazor**, banco de dados **SQLite ou MySQL** (troca dinâmica em runtime), relatórios em PDF, cartões de crédito com faturas, provisões projetadas, investimentos e lembretes pessoais integrados ao calendário.
 
 ## Sumário
 
@@ -37,7 +37,7 @@ Construída em **.NET 9 / Blazor Server**, interface responsiva com **MudBlazor*
 
 | Camada | Tecnologia |
 |--------|------------|
-| Runtime | .NET 9, ASP.NET Core |
+| Runtime | .NET 10, ASP.NET Core |
 | UI | Blazor Server (Interactive Server) + MudBlazor 8.x, tema customizado |
 | ORM | Entity Framework Core 9 (Microsoft.EntityFrameworkCore.Sqlite + Pomelo MySQL) |
 | PDF | QuestPDF (Community License) + SkiaSharp |
@@ -183,7 +183,7 @@ O app inicia em `http://localhost:5298` (ou na porta indicada no output). Na pri
 
 ### Pré-requisitos
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - (Opcional) MySQL Server, se preferir MySQL no lugar do SQLite padrão
 
 ### Instalação e execução

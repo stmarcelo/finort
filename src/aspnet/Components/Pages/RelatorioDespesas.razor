@@ -21,8 +21,8 @@
         <MudItem xs="12" sm="3"><CartaoSelect Label="Cartão" Placeholder="Todos" PermitirNovo="false" @bind-Value="_cartaoId" /></MudItem>
         <MudItem xs="12" sm="2"><CategoriaSelect Label="Categoria" Placeholder="Todas" PermitirNovo="false" @bind-Value="_categoriaId" /></MudItem>
         <MudItem xs="12" Class="d-flex align-center gap-2">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="CarregarAsync">Filtrar</MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" OnClick="LimparAsync">Limpar</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterList" OnClick="CarregarAsync">Filtrar</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Filled.Clear" OnClick="LimparAsync">Limpar filtro</MudButton>
         </MudItem>
     </MudGrid>
 </MudPaper>

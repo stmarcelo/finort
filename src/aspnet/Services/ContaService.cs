@@ -72,6 +72,7 @@ public class ContaService
 
     public async Task AtualizarAsync(Conta conta, string nome, string? banco, string? agencia, string? contaEDigito, decimal? limite = null)
     {
+        DbAttach.ParaAtualizacao(_db, conta);
         conta.Nome = nome;
         conta.Banco = banco;
         conta.Agencia = agencia;

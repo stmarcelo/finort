@@ -1,7 +1,7 @@
 @namespace Finort.Components
 @inherits AppComponentBase
 @using Finort.Components.Dialogs
-@inject CategoriaService CategoriaService
+@inject SelecaoLeituraService SelecaoLeitura
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
@@ -51,7 +51,7 @@
             return;
         }
 
-        var categorias = await CategoriaService.ListarAsync();
+        var categorias = await SelecaoLeitura.CategoriasAsync();
         var categoria = categorias.FirstOrDefault(c => c.Id == CategoriaId.Value);
         _opcoes = categoria?.Subcategorias
             .OrderBy(s => s.Nome)
@@ -69,7 +69,7 @@
             return;
         }
 
-        var categorias = await CategoriaService.ListarAsync();
+        var categorias = await SelecaoLeitura.CategoriasAsync();
         var categoria = categorias.FirstOrDefault(c => c.Id == CategoriaId.Value);
         if (categoria is null) return;
 

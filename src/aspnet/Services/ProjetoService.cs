@@ -48,6 +48,7 @@ public class ProjetoService
 
     public async Task AtualizarAsync(Projeto projeto, string descricao, DateOnly data, decimal valor, Guid pessoaId, DateOnly? prazo = null)
     {
+        DbAttach.ParaAtualizacao(_db, projeto);
         projeto.Descricao = descricao;
         projeto.DataContratacao = data;
         projeto.Prazo = prazo;

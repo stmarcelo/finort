@@ -48,6 +48,8 @@ else
                                              OnClick="() => AbrirDialog(c)">Editar</MudMenuItem>
                                 <MudMenuItem Icon="@Icons.Material.Filled.Delete" Class="mud-text-error"
                                              OnClick="() => Excluir(c)">Excluir</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Filled.History"
+                                             OnClick="() => AbrirHistorico(c)">Histórico</MudMenuItem>
                             </MudMenu>
                         </MudStack>
                     </MudStack>
@@ -119,6 +121,15 @@ else
         var dialog = await DialogService.ShowAsync<CartaoDialog>("Cartão", parameters, options);
         var result = await dialog.Result;
         if (result is not null && !result.Canceled) await CarregarAsync();
+    }
+
+    private async Task AbrirHistorico(CartaoResumo cartaoResumo)
+    {
+        var parameters = new DialogParameters<FaturaHistoricoDialog>
+        {
+            { x => x.CartaoCreditoId, cartaoResumo.Id }
+        };
+        await DialogService.ShowAsync<FaturaHistoricoDialog>("Histórico de Faturas", parameters);
     }
 
     private async Task Excluir(CartaoResumo cartaoResumo)

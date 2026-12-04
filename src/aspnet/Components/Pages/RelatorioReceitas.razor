@@ -18,9 +18,9 @@
         <MudItem xs="12" sm="3"><MudDatePicker Label="Início" @bind-Date="_inicio" /></MudItem>
         <MudItem xs="12" sm="3"><MudDatePicker Label="Fim" @bind-Date="_fim" /></MudItem>
         <MudItem xs="12" sm="4"><PessoaSelect Label="Pessoa" Placeholder="Todas" PermitirNovo="false" @bind-Value="_pessoaId" /></MudItem>
-        <MudItem xs="12" sm="2" Class="d-flex align-center gap-2">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="CarregarAsync">Filtrar</MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" OnClick="LimparAsync">Limpar</MudButton>
+        <MudItem xs="12" Class="d-flex align-center gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterList" OnClick="CarregarAsync">Filtrar</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Filled.Clear" OnClick="LimparAsync">Limpar filtro</MudButton>
         </MudItem>
     </MudGrid>
 </MudPaper>
