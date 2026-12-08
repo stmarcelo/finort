@@ -75,6 +75,9 @@
 <div style="position: sticky; top: var(--mud-appbar-height); z-index: 1100; background-color: var(--mud-palette-background); padding: 4px 0;">
     <MudToolBar Class="px-0" Style="height:40px;">
         <MudButton Variant="@gVariant" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AdicionarLancamento">Adicionar</MudButton>
+        <MudButton Variant="@gVariant" Size="Size.Small" Class="ml-2" StartIcon="@Icons.Material.Filled.DoneAll"
+                   Disabled="@(_fechada || LancamentosConfirmaveis.Count == 0)"
+                   OnClick="AlternarTodosConfirmadosAsync">@(TodosConfirmados ? "Desconfirmar todos" : "Confirmar todos")</MudButton>
     </MudToolBar>
 </div>
 
@@ -141,6 +144,10 @@
                     <MudTooltip Text="@context.Observacao">
                         <MudIcon Icon="@Icons.Material.Filled.StickyNote2" Style="font-size:14px;" Class="ml-1" />
                     </MudTooltip>
+                }
+                @if (ReembolsoDo(context) is { } reembolso)
+                {
+                    <div style="font-size:0.75em;color:var(--finort-muted);">Reembolso: @(reembolso.Pessoa?.Nome ?? "-")</div>
                 }
                 </MudTd>
                 <MudTd>
@@ -389,6 +396,29 @@
         }
     }
 
+    /// <summary>Transferências não têm switch de confirmado na tabela; ficam fora do lote.</summary>
+    private List<Lancamento> LancamentosConfirmaveis
+        => _lancamentos.Where(l => l.Tipo != LancamentoTipo.Transferencia).ToList();
+
+    private bool TodosConfirmados
+        => LancamentosConfirmaveis.Count > 0 && LancamentosConfirmaveis.All(l => l.Confirmado);
+
+    private async Task AlternarTodosConfirmadosAsync()
+    {
+        var alvo = !TodosConfirmados;
+        try
+        {
+            foreach (var lancamento in LancamentosConfirmaveis.Where(l => l.Confirmado != alvo))
+                await LancamentoService.AlternarConfirmadoAsync(lancamento.Id);
+            await CarregarAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            await CarregarAsync();
+        }
+    }
+
     private async Task EditarLancamento(Lancamento lancamento)
     {
         var parameters = new DialogParameters
@@ -543,6 +573,9 @@
     /// <summary>Linhas confirmadas com fundo antiquewhite para destacar das pendentes.</summary>
     private static string ClasseLinha(Lancamento lancamento, int _)
         => lancamento.Confirmado ? "fatura-confirmada" : string.Empty;
+
+    private Reembolso? ReembolsoDo(Lancamento lancamento)
+        => _reembolsos.FirstOrDefault(r => r.LancamentoId == lancamento.Id);
 
     private async Task ExcluirLancamento(Lancamento lancamento)
     {

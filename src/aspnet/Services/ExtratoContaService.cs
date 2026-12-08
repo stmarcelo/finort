@@ -92,6 +92,7 @@ public class ExtratoContaService
         var fim = inicio.AddMonths(1).AddDays(-1);
 
         var lancamentos = await _db.Lancamentos
+            .AsNoTracking()
             .Include(l => l.Categoria)
             .Include(l => l.Subcategoria)
             .Include(l => l.Pessoa)

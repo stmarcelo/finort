@@ -31,6 +31,25 @@ public class FaturaConferenciaTextoTests
     }
 
     [Fact]
+    public void Fatura_TemBotaoMarcarDesmarcarTodos()
+    {
+        var pagina = FonteDoWebApp("Components", "Pages", "FaturaConferencia.razor");
+
+        Assert.Contains("AlternarTodosConfirmadosAsync", pagina);
+        Assert.Contains("Confirmar todos", pagina);
+        Assert.Contains("Desconfirmar todos", pagina);
+    }
+
+    [Fact]
+    public void Fatura_MostraPessoaDoReembolsoAbaixoDaCategoria()
+    {
+        var pagina = FonteDoWebApp("Components", "Pages", "FaturaConferencia.razor");
+
+        Assert.Contains("ReembolsoDo(context)", pagina);
+        Assert.Contains("reembolso.Pessoa?.Nome", pagina);
+    }
+
+    [Fact]
     public void Fatura_AvancoTemLimiteDeMeses()
     {
         // Um cartão com todos os meses fechados há anos não pode gerar laço infinito:

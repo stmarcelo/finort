@@ -24,6 +24,9 @@
             <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="@(async () => await NavegarMes(-1))" />
             <MudText Class="mx-2">@($"{_mes:D2}/{_ano}")</MudText>
             <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="@(async () => await NavegarMes(1))" />
+            <MudButton Variant="@gVariant" Size="Size.Small" Class="ml-2" StartIcon="@Icons.Material.Filled.DoneAll"
+                       Disabled="@(LancamentosConfirmaveis.Count == 0)"
+                       OnClick="AlternarTodosConfirmadosAsync">@(TodosConfirmados ? "Desconfirmar todos" : "Confirmar todos")</MudButton>
         </MudToolBar>
     </MudItem>
 
@@ -358,6 +361,38 @@
             await CarregarAsync();
         }
         catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+    }
+
+    /// <summary>Só entram no lote os lançamentos com switch habilitado: grupos do mês
+    /// aberto e faturas ainda abertas.</summary>
+    private List<Lancamento> LancamentosConfirmaveis
+    {
+        get
+        {
+            var itens = new List<Lancamento>();
+            if (!_fechado) itens.AddRange(_grupos.SelectMany(g => g.Itens));
+            itens.AddRange(_faturas.Where(f => !f.Fechada).SelectMany(f => f.Itens));
+            return itens;
+        }
+    }
+
+    private bool TodosConfirmados
+        => LancamentosConfirmaveis.Count > 0 && LancamentosConfirmaveis.All(l => l.Confirmado);
+
+    private async Task AlternarTodosConfirmadosAsync()
+    {
+        var alvo = !TodosConfirmados;
+        try
+        {
+            foreach (var lancamento in LancamentosConfirmaveis.Where(l => l.Confirmado != alvo))
+                await LancamentoService.AlternarConfirmadoAsync(lancamento.Id);
+            await CarregarAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            await CarregarAsync();
+        }
     }
 
     private async Task ConfirmarGrupo(GrupoExtrato grupo)

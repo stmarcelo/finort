@@ -68,6 +68,7 @@ public class FaturaService
 
     public async Task<List<Lancamento>> ObterLancamentosAsync(Guid cartaoId, DateOnly inicio, DateOnly fim)
         => await _db.Lancamentos
+            .AsNoTracking()
             .Include(l => l.Categoria)
             .Include(l => l.Subcategoria)
             .Include(l => l.Pessoa)
