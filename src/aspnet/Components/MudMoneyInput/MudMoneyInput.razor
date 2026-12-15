@@ -27,7 +27,9 @@
               ErrorText="@GetErrorText()"
               UserAttributes="@(MergeUserAttributes())"
               Text="@_display"
-              TextChanged="OnInput" />
+              TextChanged="OnInput"
+              OnBlur="HandleBlur"
+              OnKeyDown="HandleKeyDown" />
 
     @if (MostrarCalculadora)
     {

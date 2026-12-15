@@ -50,6 +50,16 @@ public class FaturaConferenciaTextoTests
     }
 
     [Fact]
+    public void Fatura_ValorSoGravaAoPerderFoco()
+    {
+        // Gravar a cada tecla recarrega a tabela e derruba o foco do campo: o
+        // valor da linha só pode ser persistido ao sair do campo ou no Enter.
+        var pagina = FonteDoWebApp("Components", "Pages", "FaturaConferencia.razor");
+
+        Assert.Contains("GravarAoPerderFoco=\"true\"", pagina);
+    }
+
+    [Fact]
     public void Fatura_AvancoTemLimiteDeMeses()
     {
         // Um cartão com todos os meses fechados há anos não pode gerar laço infinito:

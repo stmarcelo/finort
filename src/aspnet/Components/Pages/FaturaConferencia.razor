@@ -165,6 +165,7 @@
                     <span class="@(context.Valor > 0 ? "entrada-fatura" : "")">
                         <MudMoneyInput Value="@ValorDaLinha(context)"
                                        Disabled="@(_fechada || context.Tipo == LancamentoTipo.Transferencia)"
+                                       GravarAoPerderFoco="true"
                                        ValueChanged="v => SalvarValor(context, v)" />
                     </span>
                 </MudTd>

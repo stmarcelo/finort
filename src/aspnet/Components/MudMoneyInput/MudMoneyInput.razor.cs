@@ -12,6 +12,7 @@ public partial class MudMoneyInput : MudBaseInput<decimal?>, IDisposable
     private DotNetObjectReference<MudMoneyInput>? _dotnetRef;
     private string _display = string.Empty;
     private bool _jsAttached;
+    private bool _focado;
 
     private readonly Dictionary<string, object> _userAttributes = new()
     {
@@ -30,6 +31,12 @@ public partial class MudMoneyInput : MudBaseInput<decimal?>, IDisposable
 
     /// <summary>Exibe o botão de adornment que abre a calculadora.</summary>
     [Parameter] public bool MostrarCalculadora { get; set; } = true;
+
+    /// <summary>
+    /// Quando true, o valor só é emitido ao perder o foco ou pressionar Enter.
+    /// Evita que o chamador recarregue a tela a cada tecla e derrube o foco do campo.
+    /// </summary>
+    [Parameter] public bool GravarAoPerderFoco { get; set; }
 
     /// <summary>
     /// Verdadeiro quando o botão da calculadora deve aparecer: precisa estar
@@ -64,6 +71,10 @@ public partial class MudMoneyInput : MudBaseInput<decimal?>, IDisposable
 
     protected override Task OnParametersSetAsync()
     {
+        // Com foco no campo, o texto digitado é soberano: uma recarga externa não
+        // pode apagar o que o usuário está digitando antes de ele confirmar.
+        if (GravarAoPerderFoco && _focado) return Task.CompletedTask;
+
         // Reflete valores definidos externamente (ex.: recarga de grade) sem reescrever
         // o texto enquanto o usuário digita (comparação pelo texto formatado).
         var textoEsperado = Value.HasValue
@@ -100,8 +111,10 @@ public partial class MudMoneyInput : MudBaseInput<decimal?>, IDisposable
     [JSInvokable]
     public async Task OnDigitsJs(string digitos)
     {
+        _focado = true; // digitar pressupõe foco; o blur é que encerra
         _display = MoneyInputFormatter.Formatar(digitos, CasasDecimais);
-        await SetValueAsync(MoneyInputFormatter.ParaValor(digitos, CasasDecimais));
+        if (!GravarAoPerderFoco)
+            await SetValueAsync(MoneyInputFormatter.ParaValor(digitos, CasasDecimais));
     }
 
     /// <summary>Fallback: caso o JS não esteja anexado, filtra no servidor.</summary>
@@ -109,11 +122,34 @@ public partial class MudMoneyInput : MudBaseInput<decimal?>, IDisposable
     {
         if (_jsAttached) return; // JS cuida da formatação; evitar dupla escrita no DOM.
 
+        _focado = true;
         var digitos = MoneyInputFormatter.FiltrarDigitos(text);
         _display = MoneyInputFormatter.Formatar(digitos, CasasDecimais);
-        await SetValueAsync(MoneyInputFormatter.ParaValor(digitos, CasasDecimais));
+        if (!GravarAoPerderFoco)
+            await SetValueAsync(MoneyInputFormatter.ParaValor(digitos, CasasDecimais));
         StateHasChanged();
     }
+
+    /// <summary>Perdeu o foco: em modo de gravação tardia, persiste o valor digitado.</summary>
+    private async Task HandleBlur(FocusEventArgs e)
+    {
+        _focado = false;
+        if (GravarAoPerderFoco)
+            await GravarValorDigitadoAsync();
+        await OnBlur.InvokeAsync(e);
+    }
+
+    /// <summary>Enter confirma o valor sem esperar a saída do campo.</summary>
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (GravarAoPerderFoco && e.Key is "Enter" or "NumpadEnter")
+            await GravarValorDigitadoAsync();
+        await OnKeyDown.InvokeAsync(e);
+    }
+
+    private Task GravarValorDigitadoAsync()
+        => SetValueAsync(MoneyInputFormatter.ParaValor(
+            MoneyInputFormatter.FiltrarDigitos(_display), CasasDecimais));
 
     /// <summary>Abre ou fecha a calculadora (clique no adornment do campo).</summary>
     private Task AlternarCalculadora(MouseEventArgs _)

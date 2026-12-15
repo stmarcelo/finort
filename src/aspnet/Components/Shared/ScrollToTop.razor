@@ -1,5 +1,6 @@
 @namespace Finort.Components.Shared
 @inherits AppComponentBase
+@implements IAsyncDisposable
 @inject IJSRuntime JS
 
 @if (_mostrarBotaoTopo)
@@ -10,45 +11,54 @@
     </div>
 }
 
-<script>
-    window.finortScrollToTopInterop = {
-        callback: null,
-        listenerAdded: false,
-        init: function (dotNetRef) {
-            this.callback = dotNetRef;
-            if (!this.listenerAdded) {
-                this.listenerAdded = true;
-                window.addEventListener('scroll', function () {
-                    var interop = window.finortScrollToTopInterop;
-                    if (interop.callback) {
-                        interop.callback.invokeMethodAsync('OnScrollChanged', window.scrollY > 100);
-                    }
-                });
-            }
-            dotNetRef.invokeMethodAsync('OnScrollChanged', window.scrollY > 100);
-        }
-    };
-</script>
-
 @code {
     private bool _mostrarBotaoTopo;
+    private bool _descartado;
+    private DotNetObjectReference<ScrollToTop>? _dotnetRef;
+    private int? _interopId;
 
     private async Task IrParaTopo()
         => await JS.InvokeVoidAsync("window.scrollTo", new { top = 0, behavior = "smooth" });
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender) return;
+
+        try
         {
-            var dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("finortScrollToTopInterop.init", dotNetRef);
+            _dotnetRef = DotNetObjectReference.Create(this);
+            _interopId = await JS.InvokeAsync<int>("finortScrollToTopInterop.init", _dotnetRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuito encerrado: não há navegador para atualizar.
         }
     }
 
     [JSInvokable]
     public void OnScrollChanged(bool showButton)
     {
+        if (_descartado || _mostrarBotaoTopo == showButton) return;
         _mostrarBotaoTopo = showButton;
         InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _descartado = true;
+
+        try
+        {
+            if (_interopId is { } id)
+                await JS.InvokeVoidAsync("finortScrollToTopInterop.dispose", id);
+        }
+        catch (JSDisconnectedException)
+        {
+            // O navegador já se foi; nada a limpar do lado do JS.
+        }
+        finally
+        {
+            _dotnetRef?.Dispose();
+        }
     }
 }
