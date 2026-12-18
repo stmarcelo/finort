@@ -259,6 +259,70 @@ public class CartaoCreditoServiceTests
     }
 
     [Fact]
+    public async Task ListarComSaldoAsync_SemFaturaPaga_ComLancamentosEmAberto_MostraFaturaAberta()
+    {
+        var (db, file, service, conta) = await SetupAsync();
+        try
+        {
+            var cartao = await service.CriarAsync("Nubank", "1234", 5, 10, 5000m, conta.Id);
+            var categoriaId = db.Categorias.First(c => c.Nome == "Receita").Id;
+            db.Lancamentos.AddRange(
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 9, 5),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -70m,
+                    CartaoCreditoId = cartao.Id,
+                    DataVencimentoCartao = new DateOnly(2026, 9, 15),
+                    CategoriaId = categoriaId,
+                    ProvisaoId = Guid.NewGuid()
+                },
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 10, 5),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -9.90m,
+                    CartaoCreditoId = cartao.Id,
+                    DataVencimentoCartao = new DateOnly(2026, 10, 15),
+                    CategoriaId = categoriaId,
+                    ProvisaoId = Guid.NewGuid()
+                });
+            await db.SaveChangesAsync();
+
+            var resumo = (await service.ListarComSaldoAsync()).Single();
+
+            Assert.Null(resumo.UltimaFaturaPaga);
+            var pf = Assert.IsType<FaturaCardLinha>(resumo.ProximaFatura);
+            Assert.Equal((2026, 9), (pf.AnoReferencia, pf.MesReferencia));
+            Assert.Equal(70m, pf.Valor);
+            Assert.False(pf.Fechada);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task ListarComSaldoAsync_FaturaZeroFechada_ContaComoPaga()
+    {
+        var (db, file, service, conta) = await SetupAsync();
+        try
+        {
+            var cartao = await service.CriarAsync("Nubank", "1234", 5, 10, 5000m, conta.Id);
+            await new FaturaService(db).FecharAsync(cartao.Id, 2026, 8);
+
+            var resumo = (await service.ListarComSaldoAsync()).Single();
+
+            var fp = Assert.IsType<FaturaSituacao>(resumo.UltimaFaturaPaga);
+            Assert.Equal((2026, 8), (fp.AnoReferencia, fp.MesReferencia));
+            Assert.Equal(0m, fp.Pago);
+            Assert.True(fp.Paga);
+            var pf = Assert.IsType<FaturaCardLinha>(resumo.ProximaFatura);
+            Assert.Equal((2026, 9), (pf.AnoReferencia, pf.MesReferencia));
+            Assert.False(pf.Fechada);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
     public async Task ListarComSaldoAsync_SemFaturaFechada_AmbosNulos()
     {
         var (db, file, service, conta) = await SetupAsync();
@@ -301,6 +365,49 @@ public class CartaoCreditoServiceTests
             Assert.Equal((2026, 9), (pf.AnoReferencia, pf.MesReferencia));
             Assert.Equal(70m, pf.Valor);
             Assert.False(pf.Fechada);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task ListarComSaldoAsync_ProximaFatura_IncluiLancamentoGeradoPorProvisao()
+    {
+        var (db, file, service, conta) = await SetupAsync();
+        try
+        {
+            var cartao = await service.CriarAsync("Nubank", "1234", 5, 10, 5000m, conta.Id);
+            await CriarFaturaFechadaAsync(db, conta.Id, cartao, 2026, 8, 50m, pagoEm: 50m);
+            var categoriaId = db.Categorias.First(c => c.Nome == "Receita").Id;
+            db.Lancamentos.AddRange(
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 9, 5),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -70m,
+                    CartaoCreditoId = cartao.Id,
+                    DataVencimentoCartao = new DateOnly(2026, 9, 15),
+                    CategoriaId = categoriaId,
+                    Confirmado = true
+                },
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 9, 6),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -9.90m,
+                    CartaoCreditoId = cartao.Id,
+                    DataVencimentoCartao = new DateOnly(2026, 9, 16),
+                    CategoriaId = categoriaId,
+                    Confirmado = true,
+                    ProvisaoId = Guid.NewGuid()
+                });
+            await db.SaveChangesAsync();
+
+            var resumo = (await service.ListarComSaldoAsync()).Single();
+
+            var pf = Assert.IsType<FaturaCardLinha>(resumo.ProximaFatura);
+            Assert.Equal(79.90m, pf.Valor);
+            Assert.Equal(-79.90m, resumo.TotalNaoPago);
+            Assert.Equal(-79.90m, await new FaturaService(db).SomarAsync(cartao.Id, 2026, 9));
         }
         finally { TestDbContext.Cleanup(db, file); }
     }

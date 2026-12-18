@@ -67,6 +67,7 @@ h1:focus {
 /* ---- Botões: pill nos primários; micro-interação global de press ---- */
 .mud-button-root {
     transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
+    white-space: nowrap;
 }
 
 .mud-button-root:active {
@@ -775,4 +776,129 @@ h1:focus {
 
 .calc-tecla-larga {
     grid-column: span 2;
+}
+
+/* ---- Histórico de movimentações de investimentos: scroll horizontal e vertical ---- */
+.movimentacoes-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 60vh;
+    overscroll-behavior: contain;
+}
+
+.movimentacoes-scroll .mud-table-root {
+    min-width: max-content;
+}
+
+.movimentacoes-scroll .mud-table-root th,
+.movimentacoes-scroll .mud-table-root td {
+    white-space: nowrap;
+}
+
+/* ---- Drawer mobile: gesto de scroll dentro de grupo expandido alcança o menu ---- */
+.mud-drawer .mud-navgroup-collapse .mud-collapse-wrapper {
+    overflow: visible !important;
+}
+
+.mud-drawer .mud-navgroup-collapse .mud-navmenu {
+    overflow: visible;
+    overscroll-behavior-y: auto;
+}
+
+/* ---- Cabeçalhos mobile: título e ações sem estourar a largura ---- */
+@media (max-width: 600px) {
+    .mud-toolbar.page-toolbar {
+        height: auto;
+        min-height: 0;
+        padding-left: 0;
+        padding-right: 0;
+        flex-wrap: wrap;
+        row-gap: 8px;
+        column-gap: 8px;
+    }
+
+    .mud-toolbar.page-toolbar > .mud-spacer {
+        display: none;
+    }
+
+    .mud-toolbar.page-toolbar:not(.page-toolbar-detail) > .mud-typography-h5 {
+        flex: 1 0 100%;
+    }
+
+    .page-toolbar-detail > .mud-typography-h5 {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .page-toolbar-actions {
+        flex: 1 0 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .page-toolbar-actions-center {
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .fechar-mes-header > .mud-typography-h5 {
+        flex: 1 0 100%;
+    }
+
+    .fechar-mes-header > .flex-grow-1 {
+        display: none;
+    }
+
+    .fechar-mes-nav {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* ---- Fechar mês (mobile): somente as linhas têm borda/formato de card ---- */
+@media (max-width: 600px) {
+    .mud-sm-table .mud-table-cell-hide,
+    .mud-xs-table .mud-table-cell-hide {
+        display: none !important;
+    }
+
+    .mud-table.fechar-mes-grid {
+        border: none;
+        border-radius: 0;
+        background-color: transparent;
+        overflow: visible;
+        box-shadow: none;
+    }
+
+    .fechar-mes-grid .mud-table-root,
+    .fechar-mes-grid .mud-table-body {
+        display: block;
+        width: 100%;
+    }
+
+    .fechar-mes-grid .mud-table-body {
+        border-top: none;
+    }
+
+    .fechar-mes-grid .mud-table-body .mud-table-row {
+        display: block;
+        margin-bottom: 10px;
+        border: 1px solid var(--finort-hairline);
+        border-radius: 12px;
+        overflow: hidden;
+        background-color: #fff !important;
+    }
+
+    .fechar-mes-grid .mud-table-body .mud-table-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .fechar-mes-grid .mud-table-row .mud-table-cell:last-child {
+        border-bottom: none;
+    }
 }

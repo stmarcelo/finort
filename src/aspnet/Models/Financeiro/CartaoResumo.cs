@@ -16,7 +16,7 @@ public class CartaoResumo
     /// <summary>Última fatura paga do cartão; null quando nenhuma foi paga.</summary>
     public FaturaSituacao? UltimaFaturaPaga { get; set; }
 
-    /// <summary>Fatura seguinte à última paga; null quando não há fatura paga.</summary>
+    /// <summary>Fatura seguinte à última paga; sem fatura paga, primeira fatura aberta com lançamentos.</summary>
     public FaturaCardLinha? ProximaFatura { get; set; }
 }
 

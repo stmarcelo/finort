@@ -37,7 +37,7 @@ public record FaturaVinculadaResumo(
     List<Lancamento> Itens)
 {
     public decimal Restante => -ContribuicaoPrevisto;
-    public bool Paga => Fechada && ContribuicaoPrevisto == 0m && Pago > 0m;
+    public bool Paga => Fechada && Pago >= Math.Abs(Total);
 }
 
 public record GrupoExtrato(

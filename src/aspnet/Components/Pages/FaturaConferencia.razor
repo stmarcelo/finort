@@ -15,7 +15,7 @@
 
 <MudGrid Class="mt-4">
     <MudItem xs="12">
-        <MudToolBar>
+        <MudToolBar Class="page-toolbar page-toolbar-detail">
             <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
                            OnClick="@(() => NavigationManager.NavigateTo("/cartoes"))" Title="Voltar para cartões" />
             <MudText Typo="Typo.h5" Class="d-inline-flex align-center">
@@ -23,9 +23,11 @@
                 Fatura — @_cartao?.Banco ••@_cartao?.Ultimos4Digitos
             </MudText>
             <MudSpacer />
-            <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="@(async () => await NavegarMes(-1))" />
-            <MudText Class="mx-2">@_dataVencimento.ToString("dd/MM/yyyy")</MudText>
-            <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="@(async () => await NavegarMes(1))" />
+            <div class="d-flex align-center page-toolbar-actions page-toolbar-actions-center">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="@(async () => await NavegarMes(-1))" />
+                <MudText Class="mx-2">@_dataVencimento.ToString("dd/MM/yyyy")</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="@(async () => await NavegarMes(1))" />
+            </div>
         </MudToolBar>
     </MudItem>
 

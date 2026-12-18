@@ -82,21 +82,24 @@
 
             <MudDivider Class="my-2" />
 
-            <MudNavGroup Title="Cadastros" Expanded="false">
+            <MudNavGroup Title="Cadastros" Expanded="@(_grupoExpandido == "Cadastros")"
+                         ExpandedChanged="@(v => OnGrupoExpandidoChanged("Cadastros", v))">
                 <MudNavLink Href="/pessoas" Icon="@Icons.Material.Filled.People">Pessoas</MudNavLink>
                 <MudNavLink Href="/categorias" Icon="@Icons.Material.Filled.Category">Categorias</MudNavLink>
                 <MudNavLink Href="/provisoes" Icon="@Icons.Material.Filled.EventRepeat">Provisões</MudNavLink>
                 <MudNavLink Href="/projetos" Icon="@Icons.Material.Filled.FolderSpecial">Projetos</MudNavLink>
             </MudNavGroup>
 
-            <MudNavGroup Title="Transação" Expanded="false">
+            <MudNavGroup Title="Transação" Expanded="@(_grupoExpandido == "Transação")"
+                         ExpandedChanged="@(v => OnGrupoExpandidoChanged("Transação", v))">
                 <MudNavLink OnClick="@(() => AbrirTransacao("receita"))" Icon="@Icons.Material.Filled.AccountBalanceWallet">Receita</MudNavLink>
                 <MudNavLink OnClick="@(() => AbrirTransacao("despesa"))" Icon="@Icons.Material.Filled.ShoppingCart">Despesa</MudNavLink>
                 <MudNavLink OnClick="@(() => AbrirTransacao("cartao"))" Icon="@Icons.Material.Filled.CreditCard">Despesa de Cartão</MudNavLink>
                 <MudNavLink OnClick="@(() => AbrirTransacao("transferencia"))" Icon="@Icons.Material.Filled.SwapHoriz">Transferência</MudNavLink>
             </MudNavGroup>
 
-            <MudNavGroup Title="Relatórios" Expanded="false">
+            <MudNavGroup Title="Relatórios" Expanded="@(_grupoExpandido == "Relatórios")"
+                         ExpandedChanged="@(v => OnGrupoExpandidoChanged("Relatórios", v))">
                 <MudNavLink Href="/relatorios/receitas" Icon="@Icons.Material.Filled.ReceiptLong">Receitas por Pessoa</MudNavLink>
                 <MudNavLink Href="/relatorios/despesas" Icon="@Icons.Material.Filled.ReceiptLong">Despesas por Pessoa</MudNavLink>
                 <MudNavLink Href="/relatorios/reembolsos" Icon="@Icons.Material.Filled.ReceiptLong">Reembolsos</MudNavLink>
@@ -165,6 +168,7 @@
 
     private string? _nome;
     private bool _drawerOpen = false;
+    private string? _grupoExpandido;
     private MudAutocomplete<(string Nome, string Rota)>? _acessoRapido;
 
     protected override async Task OnInitializedAsync()
@@ -183,6 +187,14 @@
         _drawerOpen = false;
         _ = LimparAcessoRapidoAsync();
         StateHasChanged();
+    }
+
+    private void OnGrupoExpandidoChanged(string grupo, bool expandido)
+    {
+        if (expandido)
+            _grupoExpandido = grupo;
+        else if (_grupoExpandido == grupo)
+            _grupoExpandido = null;
     }
 
     private async Task LimparAcessoRapidoAsync()

@@ -10,7 +10,7 @@
 
 <MudGrid Class="mt-4">
     <MudItem xs="12">
-        <MudToolBar>
+        <MudToolBar Class="page-toolbar">
             <MudText Typo="Typo.h5" Class="d-inline-flex align-center">
                 <MudIcon Icon="@Icons.Material.Filled.EventRepeat" Class="mr-2" /> Provisões
             </MudText>
@@ -52,16 +52,16 @@
                 <MudTh>Ações</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd>@RotuloOnde(context.Onde)</MudTd>
-                <MudTd>@(context.Pessoa?.Nome ?? "-")</MudTd>
-                <MudTd>@(context.Conta?.Nome ?? context.CartaoCredito?.Banco ?? "-")</MudTd>
-                <MudTd>@RotuloFrequencia(context.Frequencia)</MudTd>
-                <MudTd>@context.Dia</MudTd>
-                <MudTd><span style="color:@CorValor(context.Onde);font-weight:600;">@context.Valor.ToString("N2")</span></MudTd>
-                <MudTd>@context.Categoria.Nome@(context.Subcategoria is null ? "" : " › " + context.Subcategoria.Nome)</MudTd>
-                <MudTd>@(context.ValorVariante ? "Sim" : "Não")</MudTd>
-                <MudTd>@(context.UltimoMesLancado.HasValue ? $"{context.UltimoMesLancado:D2}/{context.UltimoAnoLancado}" : "-")</MudTd>
-                <MudTd>
+                <MudTd DataLabel="Onde">@RotuloOnde(context.Onde)</MudTd>
+                <MudTd DataLabel="Pessoa" HideSmall="@(string.IsNullOrWhiteSpace(context.Pessoa?.Nome))">@(context.Pessoa?.Nome ?? "-")</MudTd>
+                <MudTd DataLabel="Destino">@(context.Conta?.Nome ?? context.CartaoCredito?.Banco ?? "-")</MudTd>
+                <MudTd DataLabel="Frequência">@RotuloFrequencia(context.Frequencia)</MudTd>
+                <MudTd DataLabel="Dia">@context.Dia</MudTd>
+                <MudTd DataLabel="Valor"><span style="color:@CorValor(context.Onde);font-weight:600;">@context.Valor.ToString("N2")</span></MudTd>
+                <MudTd DataLabel="Categoria">@context.Categoria.Nome@(context.Subcategoria is null ? "" : " › " + context.Subcategoria.Nome)</MudTd>
+                <MudTd DataLabel="Variante">@(context.ValorVariante ? "Sim" : "Não")</MudTd>
+                <MudTd DataLabel="Último lançamento">@(context.UltimoMesLancado.HasValue ? $"{context.UltimoMesLancado:D2}/{context.UltimoAnoLancado}" : "-")</MudTd>
+                <MudTd DataLabel="Ações">
                     <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
                         <MudMenuItem Icon="@Icons.Material.Filled.Edit"
                                      OnClick="() => AbrirDialog(context)">Editar</MudMenuItem>

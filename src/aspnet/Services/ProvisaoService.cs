@@ -15,6 +15,7 @@ public class ProvisaoService
 
     public async Task<List<Provisao>> ListarAsync()
         => await _db.Provisoes
+            .AsNoTracking()
             .Include(p => p.Pessoa)
             .Include(p => p.Categoria)
             .Include(p => p.Subcategoria)

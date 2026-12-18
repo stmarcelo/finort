@@ -97,11 +97,11 @@
             <RowTemplate>
                 @if (context.Lancamento is not null)
                 {
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Data.ToString("dd/MM/yyyy")@if (context.Lancamento.DataCompra.HasValue && context.Lancamento.DataCompra != context.Lancamento.Data)
+                    <MudTd DataLabel="Data" Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Data.ToString("dd/MM/yyyy")@if (context.Lancamento.DataCompra.HasValue && context.Lancamento.DataCompra != context.Lancamento.Data)
                     {<br /><span style="font-size:0.75em;color:#888;">compra @context.Lancamento.DataCompra.Value.ToString("dd/MM/yyyy")</span>}</MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">@RotuloOrigem(context.Lancamento)</MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">@RotuloTipo(context.Lancamento.Tipo)</MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">
+                    <MudTd DataLabel="Conta / Cartão" Style="@EstiloCelula(context.Lancamento)">@RotuloOrigem(context.Lancamento)</MudTd>
+                    <MudTd DataLabel="Tipo" Style="@EstiloCelula(context.Lancamento)">@RotuloTipo(context.Lancamento.Tipo)</MudTd>
+                    <MudTd DataLabel="Pessoa" HideSmall="@(string.IsNullOrWhiteSpace(context.Lancamento.Pessoa?.Nome))" Style="@EstiloCelula(context.Lancamento)">
                         @if (!string.IsNullOrEmpty(context.Lancamento.Pessoa?.CorDeExibicao))
                         {
                             var corHex = context.Lancamento.Pessoa.CorDeExibicao.StartsWith("#")
@@ -114,19 +114,19 @@
                             @context.Lancamento.Pessoa?.Nome
                         }
                     </MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Projeto?.Descricao</MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Categoria.Nome@(context.Lancamento.Subcategoria is null ? "" : " › " + context.Lancamento.Subcategoria.Nome)@if (!string.IsNullOrEmpty(context.Lancamento.Observacao))
+                    <MudTd DataLabel="Projeto" HideSmall="@(string.IsNullOrWhiteSpace(context.Lancamento.Projeto?.Descricao))" Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Projeto?.Descricao</MudTd>
+                    <MudTd DataLabel="Categoria" Style="@EstiloCelula(context.Lancamento)">@context.Lancamento.Categoria.Nome@(context.Lancamento.Subcategoria is null ? "" : " › " + context.Lancamento.Subcategoria.Nome)@if (!string.IsNullOrEmpty(context.Lancamento.Observacao))
                     {
                         <MudTooltip Text="@context.Lancamento.Observacao">
                             <MudIcon Icon="@Icons.Material.Filled.StickyNote2" Style="font-size:14px;" Class="ml-1" />
                         </MudTooltip>
                     }
                     </MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">
+                    <MudTd DataLabel="Valor" Style="@EstiloCelula(context.Lancamento)">
                         <span style="color:@CorValor(context.Lancamento);font-weight:600;">@context.Lancamento.Valor.ToString("N2")</span>
                         @RotuloParcela(context.Lancamento)
                     </MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">
+                    <MudTd DataLabel="Confirmado" Style="@EstiloCelula(context.Lancamento)">
                         @if (SemOrigem(context.Lancamento))
                         {
                             <MudTooltip Text="Vincule uma conta ou um cartão antes de confirmar.">
@@ -143,7 +143,7 @@
                                        ValueChanged="v => AlternarConfirmado(context.Lancamento, v)" />
                         }
                     </MudTd>
-                    <MudTd Style="@EstiloCelula(context.Lancamento)">
+                    <MudTd DataLabel="Ações" Style="@EstiloCelula(context.Lancamento)">
                         @if (!EhPagamentoFatura(context.Lancamento))
                         {
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
@@ -161,17 +161,17 @@
                 }
                 else
                 {
-                    <MudTd Style="@EstiloSubtotal"><strong>@context.Dia.ToString("dd/MM/yyyy")</strong></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@(EstiloSubtotal + "text-align:right;")">
+                    <MudTd DataLabel="Data" Style="@EstiloSubtotal"><strong>@context.Dia.ToString("dd/MM/yyyy")</strong></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd DataLabel="Subtotal" Style="@(EstiloSubtotal + "text-align:right;")">
                         <span class="@(context.Subtotal < 0 ? "fluxo-valor neg" : "fluxo-valor pos")">@context.Subtotal.ToString("N2", CulturaPtBr)</span>
                     </MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
-                    <MudTd Style="@EstiloSubtotal"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
+                    <MudTd Style="@EstiloSubtotal" HideSmall="true"></MudTd>
                 }
             </RowTemplate>
         </MudTable>

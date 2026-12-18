@@ -10,16 +10,18 @@
 
 <PageTitle>Fechar mês</PageTitle>
 
-<div class="d-flex align-center flex-wrap mb-2">
+<div class="d-flex align-center flex-wrap mb-2 fechar-mes-header">
     <MudText Typo="Typo.h5" Class="d-inline-flex align-center">
         <MudIcon Icon="@Icons.Material.Filled.EventBusy" Class="mr-2" /> Fechar mês
     </MudText>
     <span class="flex-grow-1"></span>
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Color="Color.Inherit"
-                   OnClick="MesAnterior" />
-    <MudText Class="mx-2">@RotuloMes</MudText>
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Inherit"
-                   OnClick="ProximoMes" />
+    <div class="d-flex align-center fechar-mes-nav">
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Color="Color.Inherit"
+                       OnClick="MesAnterior" />
+        <MudText Class="mx-2">@RotuloMes</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Inherit"
+                       OnClick="ProximoMes" />
+    </div>
 </div>
 
 @if (_conferencias is null)
@@ -36,7 +38,8 @@ else
         </MudButton>
     }
 
-    <MudDataGrid T="ConferenciaMes" Items="@_conferencias" Hover="true" Striped="true" Dense="true">
+    <MudDataGrid T="ConferenciaMes" Items="@_conferencias" Hover="true" Striped="true" Dense="true"
+                 Class="fechar-mes-grid">
         <Columns>
             <PropertyColumn Property="x => x.NomeConta" Title="Conta" />
             <TemplateColumn Title="Saldo acumulado">

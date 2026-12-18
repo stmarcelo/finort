@@ -9,7 +9,7 @@
 
 <PageTitle>Cartões</PageTitle>
 
-<MudToolBar Class="mt-4">
+<MudToolBar Class="mt-4 page-toolbar">
     <MudText Typo="Typo.h5" Class="d-inline-flex align-center">
         <MudIcon Icon="@Icons.Material.Filled.CreditCard" Class="mr-2" /> Cartões
     </MudText>
@@ -67,12 +67,12 @@ else
                         <MudText Typo="Typo.caption" Class="mt-1 d-block" Style="color:var(--finort-muted);">
                             Fatura paga @fp.MesReferencia.ToString("00")/@fp.AnoReferencia  R$ @Math.Abs(fp.ValorTotal).ToString("N2")
                         </MudText>
-                        @if (c.ProximaFatura is { } pf)
-                        {
-                            <MudText Typo="Typo.caption" Class="d-block" Style="color:var(--finort-muted);">
-                                Fatura @(pf.Fechada ? "fechada" : "aberta") @pf.MesReferencia.ToString("00")/@pf.AnoReferencia  R$ @pf.Valor.ToString("N2")
-                            </MudText>
-                        }
+                    }
+                    @if (c.ProximaFatura is { } pf)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block" Style="color:var(--finort-muted);">
+                            Fatura @(pf.Fechada ? "fechada" : "aberta") @pf.MesReferencia.ToString("00")/@pf.AnoReferencia  R$ @pf.Valor.ToString("N2")
+                        </MudText>
                     }
 
                     <MudStack Row Justify="Justify.SpaceBetween" Class="mb-1">

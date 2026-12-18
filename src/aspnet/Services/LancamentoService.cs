@@ -387,6 +387,7 @@ public class LancamentoService
         bool somenteSemConta = false, Guid? categoriaId = null)
     {
         var query = _db.Lancamentos
+            .AsNoTracking()
             .Include(l => l.Conta)
             .Include(l => l.Pessoa)
             .Include(l => l.Categoria)

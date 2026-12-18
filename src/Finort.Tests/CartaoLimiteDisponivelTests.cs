@@ -54,7 +54,7 @@ public class CartaoLimiteDisponivelTests
     }
 
     [Fact]
-    public async Task LimiteDisponivel_NaoContaProvisaoNemPagamento()
+    public async Task LimiteDisponivel_NaoContaPagamento()
     {
         var (db, file, lancamentoService, cartaoService, cartao) = await SetupAsync(1000m);
         try
@@ -76,6 +76,33 @@ public class CartaoLimiteDisponivelTests
 
             var resumo = (await cartaoService.ListarComSaldoAsync()).Single();
             Assert.Equal(1000m, resumo.LimiteDisponivel);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task LimiteDisponivel_ContaProvisaoLancada()
+    {
+        var (db, file, lancamentoService, cartaoService, cartao) = await SetupAsync(1000m);
+        try
+        {
+            db.Lancamentos.Add(new Lancamento
+            {
+                Data = new DateOnly(2026, 9, 6),
+                Tipo = LancamentoTipo.Despesa,
+                Valor = -9.90m,
+                CartaoCreditoId = cartao.Id,
+                DataVencimentoCartao = new DateOnly(2026, 9, 16),
+                CategoriaId = Renda(db).Id,
+                Confirmado = true,
+                ProvisaoId = Guid.NewGuid()
+            });
+            await db.SaveChangesAsync();
+
+            var resumo = (await cartaoService.ListarComSaldoAsync()).Single();
+
+            Assert.Equal(-9.90m, resumo.TotalNaoPago);
+            Assert.Equal(990.10m, resumo.LimiteDisponivel);
         }
         finally { TestDbContext.Cleanup(db, file); }
     }

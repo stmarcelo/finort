@@ -261,6 +261,31 @@ public class ExtratoContaServiceTests
     }
 
     [Fact]
+    public async Task ObterAsync_FaturaFechadaZero_MarcadaPaga()
+    {
+        var (db, file) = TestDbContext.Create();
+        try
+        {
+            var conta = new Conta { Nome = "Banco" };
+            db.Contas.Add(conta);
+            await db.SaveChangesAsync();
+            var cartao = NovoCartao(db, conta);
+
+            var faturaSvc = new FaturaService(db);
+            var inicio = new DateOnly(2026, 9, 1);
+            await faturaSvc.FecharAsync(cartao.Id, 2026, 9, inicio, inicio.AddMonths(1).AddDays(-1));
+
+            var r = await Servico(db).ObterAsync(conta.Id, 2026, 9);
+
+            var fatura = Assert.Single(r.Faturas);
+            Assert.True(fatura.Fechada);
+            Assert.True(fatura.Paga);
+            Assert.Equal(0m, fatura.Pago);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
     public async Task ObterAsync_PagamentoParcial_SemDuplicarRolloverNoPrevisto()
     {
         var (db, file) = TestDbContext.Create();

@@ -37,7 +37,9 @@ public class CartaoCreditoService
         {
             var pago = pagamentos.FirstOrDefault(p =>
                 p.CartaoCreditoId == f.CartaoCreditoId && p.Year == f.AnoReferencia && p.Month == f.MesReferencia);
-            if (pago is not null && pago.Total >= Math.Abs(f.ValorTotal))
+            // Fatura fechada com total zero já nasce paga, mesmo sem lançamento de pagamento.
+            var totalPago = pago?.Total ?? 0m;
+            if (totalPago >= Math.Abs(f.ValorTotal))
                 mesesPagos.Add((f.CartaoCreditoId, f.AnoReferencia, f.MesReferencia));
         }
 
@@ -48,19 +50,21 @@ public class CartaoCreditoService
                 .OrderByDescending(f => f.AnoReferencia)
                 .ThenByDescending(f => f.MesReferencia)
                 .First());
+        var mesesComFaturaFechada = faturas
+            .Select(f => (f.CartaoCreditoId, f.AnoReferencia, f.MesReferencia))
+            .ToHashSet();
 
-        // Lançamentos ainda não pagos: todos do cartão, sem provisão, excluindo o pagamento
-        // (perna destino positiva) e os meses de fatura já pagos.
+        // Lançamentos ainda não pagos: todos do cartão (inclusive os gerados por provisão),
+        // excluindo o pagamento (perna destino positiva) e os meses de fatura já pagos.
         var naoPagos = await _db.Lancamentos
             .Where(l => l.CartaoCreditoId != null)
-            .Select(l => new { l.CartaoCreditoId, l.Valor, l.Tipo, l.ProvisaoId, l.Data, l.DataVencimentoCartao })
+            .Select(l => new { l.CartaoCreditoId, l.Valor, l.Tipo, l.Data, l.DataVencimentoCartao })
             .ToListAsync();
         var filtrados = naoPagos
             .Where(l =>
             {
                 var vcto = l.DataVencimentoCartao ?? l.Data;
-                return l.ProvisaoId == null &&
-                       !(l.Tipo == LancamentoTipo.Transferencia && l.Valor > 0m) &&
+                return !(l.Tipo == LancamentoTipo.Transferencia && l.Valor > 0m) &&
                        !mesesPagos.Contains((l.CartaoCreditoId!.Value, vcto.Year, vcto.Month));
             })
             .ToList();
@@ -85,6 +89,20 @@ public class CartaoCreditoService
                     Math.Abs(somaPorMes.GetValueOrDefault((cartaoId, ano, mes))), Fechada: false);
         }
 
+        (int Ano, int Mes)? PrimeiroMesEmAberto(Guid cartaoId)
+            => filtrados
+                .Where(l => l.CartaoCreditoId == cartaoId)
+                .Select(l =>
+                {
+                    var vcto = l.DataVencimentoCartao ?? l.Data;
+                    return (vcto.Year, vcto.Month);
+                })
+                .Where(m => !mesesComFaturaFechada.Contains((cartaoId, m.Year, m.Month)))
+                .OrderBy(m => m.Year)
+                .ThenBy(m => m.Month)
+                .Cast<(int Ano, int Mes)?>()
+                .FirstOrDefault();
+
         return cartoes.Select(c =>
         {
             FaturaSituacao? ultima = null;
@@ -96,6 +114,12 @@ public class CartaoCreditoService
                         p.Year == fp.AnoReferencia && p.Month == fp.MesReferencia)?.Total ?? 0m,
                     fp.DataFechamento);
                 proxima = MontarProxima(c.Id, fp.AnoReferencia, fp.MesReferencia);
+            }
+            else if (PrimeiroMesEmAberto(c.Id) is { } mesAberto)
+            {
+                proxima = new FaturaCardLinha(mesAberto.Ano, mesAberto.Mes,
+                    Math.Abs(somaPorMes.GetValueOrDefault((c.Id, mesAberto.Ano, mesAberto.Mes))),
+                    Fechada: false);
             }
             return new CartaoResumo
             {

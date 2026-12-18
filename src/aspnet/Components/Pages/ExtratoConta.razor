@@ -13,7 +13,7 @@
 
 <MudGrid Class="mt-4">
     <MudItem xs="12">
-        <MudToolBar>
+        <MudToolBar Class="page-toolbar page-toolbar-detail">
             <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
                            OnClick="@(() => NavigationManager.NavigateTo("/contas"))" Title="Voltar para contas" />
             <MudText Typo="Typo.h5" Class="d-inline-flex align-center">
@@ -21,12 +21,16 @@
                 Extrato — @_nomeConta
             </MudText>
             <MudSpacer />
-            <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="@(async () => await NavegarMes(-1))" />
-            <MudText Class="mx-2">@($"{_mes:D2}/{_ano}")</MudText>
-            <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="@(async () => await NavegarMes(1))" />
-            <MudButton Variant="@gVariant" Size="Size.Small" Class="ml-2" StartIcon="@Icons.Material.Filled.DoneAll"
-                       Disabled="@(LancamentosConfirmaveis.Count == 0)"
-                       OnClick="AlternarTodosConfirmadosAsync">@(TodosConfirmados ? "Desconfirmar todos" : "Confirmar todos")</MudButton>
+            <div class="d-flex align-center page-toolbar-actions">
+                <div class="d-flex align-center">
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="@(async () => await NavegarMes(-1))" />
+                    <MudText Class="mx-2">@($"{_mes:D2}/{_ano}")</MudText>
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="@(async () => await NavegarMes(1))" />
+                </div>
+                <MudButton Variant="@gVariant" Size="Size.Small" StartIcon="@Icons.Material.Filled.DoneAll"
+                           Disabled="@(LancamentosConfirmaveis.Count == 0)"
+                           OnClick="AlternarTodosConfirmadosAsync">@(TodosConfirmados ? "Desconfirmar todos" : "Confirmar todos")</MudButton>
+            </div>
         </MudToolBar>
     </MudItem>
 
