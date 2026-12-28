@@ -363,51 +363,13 @@
 
     private async Task Excluir(Lancamento lancamento)
     {
-        bool ehParcelamento = lancamento.ParcelamentoId.HasValue;
-        bool ehRecorrencia = lancamento.RecorrenciaId.HasValue;
-
-        if (ehParcelamento || ehRecorrencia)
-        {
-            await ExcluirGrupo(lancamento, ehParcelamento);
-            return;
-        }
-
-        var confirm = await DialogService.ShowMessageBox("Excluir lançamento",
-            $"Excluir lançamento de {lancamento.Data:dd/MM/yyyy} ({lancamento.Valor.ToString("N2")})?", "Excluir",
-            null, "Cancelar",
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-        if (confirm != true) return;
+        var resultado = await ExclusaoLancamentoDialogo.ConfirmarAsync(
+            DialogService, LancamentoService, lancamento);
+        if (resultado == ResultadoExclusaoLancamento.Cancelar) return;
 
         try
         {
-            await LancamentoService.ExcluirAsync(lancamento.Id);
-            await CarregarAsync();
-        }
-        catch (LancamentoConfirmadoException ex)
-        {
-            var nomes = string.Join("; ", ex.Confirmados.Select(l => $"{l.Data:dd/MM/yyyy} — {l.Valor.ToString("N2")}"));
-            Snackbar.Add($"Não é possível excluir lançamento(s) confirmado(s): {nomes}", Severity.Error);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add(ex.Message, Severity.Error);
-        }
-    }
-
-    private async Task ExcluirGrupo(Lancamento lancamento, bool ehParcelamento)
-    {
-        var grupo = ehParcelamento ? "deste parcelamento" : "desta repetição";
-        var confirm = await DialogService.ShowMessageBox(
-            ehParcelamento ? "Excluir parcelamento" : "Excluir repetição",
-            $"Deseja apagar todos os lançamentos não confirmados {grupo}?",
-            "Sim, apagar todos", "Não, apenas este", "Cancelar",
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-
-        if (confirm is null) return;
-
-        try
-        {
-            bool excluirTodos = confirm == true;
+            var excluirTodos = resultado == ResultadoExclusaoLancamento.TodosDoGrupo;
             await LancamentoService.ExcluirAsync(lancamento.Id, excluirTodos);
             await CarregarAsync();
         }

@@ -112,7 +112,10 @@ public class LancamentoService
     public async Task<Lancamento?> ObterAsync(Guid id)
         => await _db.Lancamentos.FindAsync(id);
 
-    public async Task<bool> TemLancamentosFuturosNoGrupoAsync(Guid lancamentoId, Guid grupoId)
+    public Task<bool> TemLancamentosFuturosNoGrupoAsync(Guid lancamentoId, Guid grupoId)
+        => TemOutrosNaoConfirmadosNoGrupoAsync(lancamentoId, grupoId);
+
+    public async Task<bool> TemOutrosNaoConfirmadosNoGrupoAsync(Guid lancamentoId, Guid grupoId)
     {
         return await _db.Lancamentos.AnyAsync(l =>
             l.Id != lancamentoId
@@ -745,9 +748,6 @@ public class LancamentoService
         if (grupo.Count == 0)
             throw new InvalidOperationException("Grupo não encontrado.");
 
-        foreach (var item in grupo) await GarantirFaturaAbertaAsync(item);
-        foreach (var item in grupo) await GarantirMesAbertoAsync(item.Data, item.ContaId);
-
         var removiveis = grupo.Where(g => !g.Confirmado).ToList();
         if (removiveis.Count == 0)
             throw new LancamentoConfirmadoException(grupo);
@@ -767,6 +767,9 @@ public class LancamentoService
                 throw new LancamentoConfirmadoException(paresConfirmados);
             removiveis.AddRange(pares);
         }
+
+        foreach (var item in removiveis) await GarantirFaturaAbertaAsync(item);
+        foreach (var item in removiveis) await GarantirMesAbertoAsync(item.Data, item.ContaId);
 
         var removiveisIds = removiveis.Select(g => g.Id).ToList();
         var reembolsos = await _db.Reembolsos

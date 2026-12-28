@@ -316,6 +316,84 @@ public class LancamentoServiceFase4aTests
     }
 
     [Fact]
+    public async Task ExcluirAsync_ComExcluirGrupo_RecorrenciaComMesFechadoMantemConfirmada()
+    {
+        var (db, file, service, conta, _) = await SetupAsync();
+        try
+        {
+            var recorrencias = await service.CriarRecorrenteAsync(
+                LancamentoTipo.Despesa, conta.Id, new DateOnly(2026, 8, 15), 90m,
+                RecorrenciaFrequencia.Mensal, 3, Renda(db).Id, null, null);
+            await service.AlternarConfirmadoAsync(recorrencias[0].Id);
+            await new FechamentoService(db).FecharAsync(conta.Id, 2026, 8, -90m);
+
+            await service.ExcluirAsync(recorrencias[1].Id, excluirNaoConfirmadosDoGrupo: true);
+
+            var restante = Assert.Single(db.Lancamentos.ToList());
+            Assert.Equal(recorrencias[0].Id, restante.Id);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task ExcluirAsync_ComExcluirGrupo_ParcelamentoComFaturaFechadaMantemConfirmada()
+    {
+        var (db, file, service, _, cartao) = await SetupAsync();
+        try
+        {
+            var despesas = await service.CriarDespesaCartaoAsync(
+                cartao.Id, new DateOnly(2026, 8, 6), 100m, Renda(db).Id, null, null,
+                parcelas: 3, reembolsoPessoaId: null, reembolsoVencimento: null);
+            await service.AlternarConfirmadoAsync(despesas[0].Id);
+            await new FaturaService(db).FecharAsync(cartao.Id, 2026, 9);
+
+            await service.ExcluirAsync(despesas[1].Id, excluirNaoConfirmadosDoGrupo: true);
+
+            var restante = Assert.Single(db.Lancamentos.Where(l => l.CartaoCreditoId == cartao.Id).ToList());
+            Assert.Equal(despesas[0].Id, restante.Id);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task TemOutrosNaoConfirmadosNoGrupoAsync_QuandoSoSelecionadoEstaPendente_RetornaFalse()
+    {
+        var (db, file, service, conta, _) = await SetupAsync();
+        try
+        {
+            var recorrencias = await service.CriarRecorrenteAsync(
+                LancamentoTipo.Despesa, conta.Id, new DateOnly(2026, 8, 15), 90m,
+                RecorrenciaFrequencia.Mensal, 3, Renda(db).Id, null, null);
+            await service.AlternarConfirmadoAsync(recorrencias[1].Id);
+            await service.AlternarConfirmadoAsync(recorrencias[2].Id);
+            var grupoId = recorrencias[0].RecorrenciaId!.Value;
+
+            var temOutros = await service.TemOutrosNaoConfirmadosNoGrupoAsync(recorrencias[0].Id, grupoId);
+
+            Assert.False(temOutros);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task TemOutrosNaoConfirmadosNoGrupoAsync_QuandoHaOutroPendente_RetornaTrue()
+    {
+        var (db, file, service, conta, _) = await SetupAsync();
+        try
+        {
+            var recorrencias = await service.CriarRecorrenteAsync(
+                LancamentoTipo.Despesa, conta.Id, new DateOnly(2026, 8, 15), 90m,
+                RecorrenciaFrequencia.Mensal, 3, Renda(db).Id, null, null);
+            var grupoId = recorrencias[0].RecorrenciaId!.Value;
+
+            var temOutros = await service.TemOutrosNaoConfirmadosNoGrupoAsync(recorrencias[0].Id, grupoId);
+
+            Assert.True(temOutros);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
     public async Task Mutacoes_FaturaFechada_LancaInvalidOperationException()
     {
         var (db, file, service, _, cartao) = await SetupAsync();

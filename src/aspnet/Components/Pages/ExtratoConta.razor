@@ -353,30 +353,11 @@
 
     private async Task ExcluirLancamento(Lancamento lancamento)
     {
-        bool ehParcelamento = lancamento.ParcelamentoId.HasValue;
-        bool ehRecorrencia = lancamento.RecorrenciaId.HasValue;
-        bool excluirTodos = false;
+        var resultado = await ExclusaoLancamentoDialogo.ConfirmarAsync(
+            DialogService, LancamentoService, lancamento);
+        if (resultado == ResultadoExclusaoLancamento.Cancelar) return;
 
-        if (ehParcelamento || ehRecorrencia)
-        {
-            var grupo = ehParcelamento ? "deste parcelamento" : "desta repetição";
-            var confirm = await DialogService.ShowMessageBox(
-                ehParcelamento ? "Excluir parcelamento" : "Excluir repetição",
-                $"Deseja apagar todos os lançamentos não confirmados {grupo}?",
-                "Sim, apagar todos", "Não, apenas este", "Cancelar",
-                new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-            if (confirm is null) return;
-            excluirTodos = confirm == true;
-        }
-        else
-        {
-            var confirm = await DialogService.ShowMessageBox("Excluir lançamento",
-                $"Excluir o lançamento de {lancamento.Data:dd/MM/yyyy} ({lancamento.Tipo}, R$ {lancamento.Valor:N2})?",
-                "Excluir", null, "Cancelar",
-                new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-            if (confirm != true) return;
-        }
-
+        var excluirTodos = resultado == ResultadoExclusaoLancamento.TodosDoGrupo;
         try
         {
             await LancamentoService.ExcluirAsync(lancamento.Id, excluirTodos);
