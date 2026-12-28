@@ -30,7 +30,16 @@ else if (_contas.Count == 0)
 }
 else
 {
-    <MudGrid Spacing="3" Class="mt-2">
+    <div class="d-flex justify-end mt-1 px-1">
+        <MudText Typo="Typo.caption" Style="color:var(--finort-muted);">
+            Total nas contas —
+            <span style="@CorSaldoTotal(TotalReal)">real: R$ @TotalReal.ToString("N2")</span>
+            ·
+            <span style="@CorSaldoTotal(TotalPrevisto)">previsto: R$ @TotalPrevisto.ToString("N2")</span>
+        </MudText>
+    </div>
+
+    <MudGrid Spacing="3" Class="mt-1">
         @foreach (var c in _contas)
         {
             <MudItem xs="12" sm="6" md="4">
@@ -108,6 +117,14 @@ else
 
     private (decimal Real, decimal Previsto) Saldos(Guid contaId)
         => _saldos.TryGetValue(contaId, out var s) ? s : (0m, 0m);
+
+    private decimal TotalReal => _saldos.Values.Sum(s => s.Real);
+    private decimal TotalPrevisto => _saldos.Values.Sum(s => s.Previsto);
+
+    private static string CorSaldoTotal(decimal valor)
+        => valor > 0 ? "color:var(--mud-palette-success);"
+            : valor < 0 ? "color:var(--mud-palette-error);"
+            : string.Empty;
 
     private ContaResumo? ObterResumo(Guid contaId)
         => _resumos.TryGetValue(contaId, out var r) ? r : null;

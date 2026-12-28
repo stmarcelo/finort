@@ -28,7 +28,16 @@ else if (_cartoes.Count == 0)
 }
 else
 {
-    <MudGrid Spacing="3" Class="mt-2">
+    <div class="d-flex justify-end mt-1 px-1">
+        <MudText Typo="Typo.caption" Style="color:var(--finort-muted);">
+            Total nos cartões —
+            <span>utilizado: R$ @TotalUtilizado.ToString("N2")</span>
+            ·
+            <span style="@CorDisponivel(TotalDisponivel)">disponível: R$ @TotalDisponivel.ToString("N2")</span>
+        </MudText>
+    </div>
+
+    <MudGrid Spacing="3" Class="mt-1">
         @foreach (var c in _cartoes)
         {
             var utilizado = Math.Abs(c.TotalNaoPago);
@@ -100,6 +109,12 @@ else
 @code {
     private List<CartaoResumo> _cartoes = new();
     private bool _carregando = true;
+
+    private decimal TotalUtilizado => _cartoes.Sum(c => Math.Abs(c.TotalNaoPago));
+    private decimal TotalDisponivel => _cartoes.Sum(c => c.LimiteDisponivel);
+
+    private static string CorDisponivel(decimal valor)
+        => valor > 0 ? "color:var(--mud-palette-success);" : "color:var(--mud-palette-error);";
 
     protected override async Task OnInitializedAsync() => await CarregarAsync();
 
