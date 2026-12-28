@@ -451,6 +451,55 @@ public class CartaoCreditoServiceTests
     }
 
     [Fact]
+    public async Task ObterTotaisMesAsync_SomaFechadasEAbertasDoMesInformado()
+    {
+        var (db, file, service, conta) = await SetupAsync();
+        try
+        {
+            var cartaoA = await service.CriarAsync("A", "1111", 5, 10, 1000m, conta.Id);
+            var cartaoB = await service.CriarAsync("B", "2222", 5, 10, 1000m, conta.Id);
+            await CriarFaturaFechadaAsync(db, conta.Id, cartaoA, 2026, 12, 100m, pagoEm: null);
+            await CriarFaturaFechadaAsync(db, conta.Id, cartaoA, 2026, 11, 50m, pagoEm: null);
+            var categoriaId = db.Categorias.First(c => c.Nome == "Receita").Id;
+            db.Lancamentos.AddRange(
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 12, 5),
+                    DataVencimentoCartao = new DateOnly(2026, 12, 10),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -70m,
+                    CartaoCreditoId = cartaoB.Id,
+                    CategoriaId = categoriaId
+                },
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 12, 6),
+                    DataVencimentoCartao = new DateOnly(2026, 12, 10),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -30m,
+                    CartaoCreditoId = cartaoB.Id,
+                    CategoriaId = categoriaId
+                },
+                new Lancamento
+                {
+                    Data = new DateOnly(2026, 11, 5),
+                    DataVencimentoCartao = new DateOnly(2026, 11, 10),
+                    Tipo = LancamentoTipo.Despesa,
+                    Valor = -40m,
+                    CartaoCreditoId = cartaoB.Id,
+                    CategoriaId = categoriaId
+                });
+            await db.SaveChangesAsync();
+
+            var totais = await service.ObterTotaisMesAsync(2026, 12);
+
+            Assert.Equal(100m, totais.Fechado);
+            Assert.Equal(100m, totais.Aberto);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
     public async Task ListarComSaldoAsync_DuasFaturasPagas_Linha1EAMaisRecenteEProximaAvanca()
     {
         var (db, file, service, conta) = await SetupAsync();

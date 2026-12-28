@@ -28,12 +28,15 @@ else if (_cartoes.Count == 0)
 }
 else
 {
-    <div class="d-flex justify-end mt-1 px-1">
+    <div class="d-flex flex-column mt-1 px-1" style="align-items:flex-end;">
         <MudText Typo="Typo.caption" Style="color:var(--finort-muted);">
             Total nos cartões —
             <span>utilizado: R$ @TotalUtilizado.ToString("N2")</span>
             ·
             <span style="@CorDisponivel(TotalDisponivel)">disponível: R$ @TotalDisponivel.ToString("N2")</span>
+        </MudText>
+        <MudText Typo="Typo.caption" Style="color:var(--finort-muted);">
+            Mês atual — fechado: R$ @_totalFechadoMes.ToString("N2") · aberto: R$ @_totalAbertoMes.ToString("N2")
         </MudText>
     </div>
 
@@ -108,6 +111,8 @@ else
 
 @code {
     private List<CartaoResumo> _cartoes = new();
+    private decimal _totalFechadoMes;
+    private decimal _totalAbertoMes;
     private bool _carregando = true;
 
     private decimal TotalUtilizado => _cartoes.Sum(c => Math.Abs(c.TotalNaoPago));
@@ -121,7 +126,14 @@ else
     private async Task CarregarAsync()
     {
         _carregando = true;
-        try { _cartoes = await CartaoCreditoService.ListarComSaldoAsync(); }
+        try
+        {
+            _cartoes = await CartaoCreditoService.ListarComSaldoAsync();
+            var hoje = DateTime.Today;
+            var totaisMes = await CartaoCreditoService.ObterTotaisMesAsync(hoje.Year, hoje.Month);
+            _totalFechadoMes = totaisMes.Fechado;
+            _totalAbertoMes = totaisMes.Aberto;
+        }
         catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
         finally { _carregando = false; }
     }

@@ -22,3 +22,6 @@ public class CartaoResumo
 
 /// <summary>Linha de fatura exibida no cartão: fechada (registro em Faturas) ou aberta (soma de lançamentos do mês).</summary>
 public sealed record FaturaCardLinha(int AnoReferencia, int MesReferencia, decimal Valor, bool Fechada);
+
+/// <summary>Totais das faturas dos cartões no mês de referência informado.</summary>
+public sealed record TotaisCartoesMes(decimal Fechado, decimal Aberto);

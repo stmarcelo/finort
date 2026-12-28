@@ -138,6 +138,34 @@ public class CartaoCreditoService
         }).ToList();
     }
 
+    public async Task<TotaisCartoesMes> ObterTotaisMesAsync(int ano, int mes)
+    {
+        var inicio = new DateOnly(ano, mes, 1);
+        var fim = inicio.AddMonths(1).AddDays(-1);
+
+        var fechadas = await _db.Faturas.AsNoTracking()
+            .Where(f => f.Fechada && f.AnoReferencia == ano && f.MesReferencia == mes)
+            .Select(f => new { f.CartaoCreditoId, f.ValorTotal })
+            .ToListAsync();
+        var totalFechado = fechadas.Sum(f => Math.Abs(f.ValorTotal));
+        var cartoesComFaturaFechada = fechadas.Select(f => f.CartaoCreditoId).ToHashSet();
+
+        var itens = await _db.Lancamentos.AsNoTracking()
+            .Where(l => l.CartaoCreditoId != null
+                && (l.DataVencimentoCartao ?? l.Data) >= inicio
+                && (l.DataVencimentoCartao ?? l.Data) <= fim
+                && !(l.Tipo == LancamentoTipo.Transferencia && l.Valor > 0m))
+            .Select(l => new { CartaoId = l.CartaoCreditoId!.Value, l.Valor })
+            .ToListAsync();
+
+        var totalAberto = itens
+            .Where(l => !cartoesComFaturaFechada.Contains(l.CartaoId))
+            .GroupBy(l => l.CartaoId)
+            .Sum(g => Math.Abs(g.Sum(l => l.Valor)));
+
+        return new TotaisCartoesMes(totalFechado, totalAberto);
+    }
+
     public async Task<CartaoCredito?> ObterAsync(Guid id)
         => await _db.CartoesCredito.FindAsync(id);
 

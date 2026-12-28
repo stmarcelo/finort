@@ -19,4 +19,15 @@ public class CartoesTextoTests
         Assert.Contains("TotalDisponivel", pagina);
         Assert.Contains("Typo.caption", pagina);
     }
+
+    [Fact]
+    public void Cartoes_MostraTotalFechadoEAbertoDoMesAtual()
+    {
+        var pagina = FonteDoWebApp("Components", "Pages", "Cartoes.razor");
+
+        Assert.Contains("Mês atual", pagina);
+        Assert.Contains("ObterTotaisMesAsync", pagina);
+        Assert.Contains("_totalFechadoMes", pagina);
+        Assert.Contains("_totalAbertoMes", pagina);
+    }
 }
