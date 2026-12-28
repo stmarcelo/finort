@@ -353,16 +353,40 @@
 
     private async Task ExcluirLancamento(Lancamento lancamento)
     {
-        var confirm = await DialogService.ShowMessageBox("Excluir lançamento",
-            $"Excluir o lançamento de {lancamento.Data:dd/MM/yyyy} ({lancamento.Tipo}, R$ {lancamento.Valor:N2})?",
-            "Excluir", null, "Cancelar",
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-        if (confirm != true) return;
+        bool ehParcelamento = lancamento.ParcelamentoId.HasValue;
+        bool ehRecorrencia = lancamento.RecorrenciaId.HasValue;
+        bool excluirTodos = false;
+
+        if (ehParcelamento || ehRecorrencia)
+        {
+            var grupo = ehParcelamento ? "deste parcelamento" : "desta repetição";
+            var confirm = await DialogService.ShowMessageBox(
+                ehParcelamento ? "Excluir parcelamento" : "Excluir repetição",
+                $"Deseja apagar todos os lançamentos não confirmados {grupo}?",
+                "Sim, apagar todos", "Não, apenas este", "Cancelar",
+                new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+            if (confirm is null) return;
+            excluirTodos = confirm == true;
+        }
+        else
+        {
+            var confirm = await DialogService.ShowMessageBox("Excluir lançamento",
+                $"Excluir o lançamento de {lancamento.Data:dd/MM/yyyy} ({lancamento.Tipo}, R$ {lancamento.Valor:N2})?",
+                "Excluir", null, "Cancelar",
+                new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+            if (confirm != true) return;
+        }
+
         try
         {
-            await LancamentoService.ExcluirAsync(lancamento.Id);
-            Snackbar.Add("Lançamento excluído.", Severity.Success);
+            await LancamentoService.ExcluirAsync(lancamento.Id, excluirTodos);
+            Snackbar.Add(excluirTodos ? "Lançamentos não confirmados excluídos." : "Lançamento excluído.", Severity.Success);
             await CarregarAsync();
+        }
+        catch (LancamentoConfirmadoException ex)
+        {
+            var nomes = string.Join("; ", ex.Confirmados.Select(l => $"{l.Data:dd/MM/yyyy} — {l.Valor.ToString("N2")}"));
+            Snackbar.Add($"Não é possível excluir lançamento(s) confirmado(s): {nomes}", Severity.Error);
         }
         catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
     }

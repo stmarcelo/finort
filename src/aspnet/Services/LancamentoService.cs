@@ -367,6 +367,30 @@ public class LancamentoService
         await _db.SaveChangesAsync();
     }
 
+    public async Task ExcluirAsync(Guid id, bool excluirNaoConfirmadosDoGrupo)
+    {
+        if (excluirNaoConfirmadosDoGrupo)
+        {
+            var lancamento = await _db.Lancamentos.AsNoTracking()
+                .FirstOrDefaultAsync(l => l.Id == id)
+                ?? throw new InvalidOperationException("Lançamento não encontrado.");
+
+            if (lancamento.ParcelamentoId is Guid parcelamentoId)
+            {
+                await ExcluirGrupoAsync(parcelamentoId, ehParcelamento: true);
+                return;
+            }
+
+            if (lancamento.RecorrenciaId is Guid recorrenciaId)
+            {
+                await ExcluirGrupoAsync(recorrenciaId, ehParcelamento: false);
+                return;
+            }
+        }
+
+        await ExcluirAsync(id);
+    }
+
     public async Task AlternarConfirmadoAsync(Guid id)
     {
         var lancamento = await _db.Lancamentos.FindAsync(id)

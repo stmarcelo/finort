@@ -259,6 +259,63 @@ public class LancamentoServiceFase4aTests
     }
 
     [Fact]
+    public async Task ExcluirAsync_ComExcluirGrupo_RecorrenciaRemoveSomenteNaoConfirmadas()
+    {
+        var (db, file, service, conta, _) = await SetupAsync();
+        try
+        {
+            var recorrencias = await service.CriarRecorrenteAsync(
+                LancamentoTipo.Despesa, conta.Id, new DateOnly(2026, 8, 15), 90m,
+                RecorrenciaFrequencia.Mensal, 3, Renda(db).Id, null, null);
+            await service.AlternarConfirmadoAsync(recorrencias[0].Id);
+
+            await service.ExcluirAsync(recorrencias[1].Id, excluirNaoConfirmadosDoGrupo: true);
+
+            var restante = Assert.Single(db.Lancamentos.ToList());
+            Assert.Equal(recorrencias[0].Id, restante.Id);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task ExcluirAsync_SemExcluirGrupo_RemoveApenasSelecionado()
+    {
+        var (db, file, service, conta, _) = await SetupAsync();
+        try
+        {
+            var recorrencias = await service.CriarRecorrenteAsync(
+                LancamentoTipo.Despesa, conta.Id, new DateOnly(2026, 8, 15), 90m,
+                RecorrenciaFrequencia.Mensal, 3, Renda(db).Id, null, null);
+
+            await service.ExcluirAsync(recorrencias[1].Id, excluirNaoConfirmadosDoGrupo: false);
+
+            var restantes = db.Lancamentos.ToList();
+            Assert.Equal(2, restantes.Count);
+            Assert.DoesNotContain(restantes, l => l.Id == recorrencias[1].Id);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
+    public async Task ExcluirAsync_ComExcluirGrupo_ParcelamentoRemoveSomenteNaoConfirmadas()
+    {
+        var (db, file, service, _, cartao) = await SetupAsync();
+        try
+        {
+            var despesas = await service.CriarDespesaCartaoAsync(
+                cartao.Id, new DateOnly(2026, 8, 6), 100m, Renda(db).Id, null, null,
+                parcelas: 3, reembolsoPessoaId: null, reembolsoVencimento: null);
+            await service.AlternarConfirmadoAsync(despesas[0].Id);
+
+            await service.ExcluirAsync(despesas[1].Id, excluirNaoConfirmadosDoGrupo: true);
+
+            var restante = Assert.Single(db.Lancamentos.Where(l => l.CartaoCreditoId == cartao.Id).ToList());
+            Assert.Equal(despesas[0].Id, restante.Id);
+        }
+        finally { TestDbContext.Cleanup(db, file); }
+    }
+
+    [Fact]
     public async Task Mutacoes_FaturaFechada_LancaInvalidOperationException()
     {
         var (db, file, service, _, cartao) = await SetupAsync();

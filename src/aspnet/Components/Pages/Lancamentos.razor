@@ -396,9 +396,11 @@
 
     private async Task ExcluirGrupo(Lancamento lancamento, bool ehParcelamento)
     {
-        var confirm = await DialogService.ShowMessageBox("Excluir grupo",
-            "Deseja excluir também os lançamentos futuros não confirmados?",
-            "Sim, excluir todos", "Não, apenas este", "Cancelar",
+        var grupo = ehParcelamento ? "deste parcelamento" : "desta repetição";
+        var confirm = await DialogService.ShowMessageBox(
+            ehParcelamento ? "Excluir parcelamento" : "Excluir repetição",
+            $"Deseja apagar todos os lançamentos não confirmados {grupo}?",
+            "Sim, apagar todos", "Não, apenas este", "Cancelar",
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
 
         if (confirm is null) return;
@@ -406,18 +408,7 @@
         try
         {
             bool excluirTodos = confirm == true;
-            if (excluirTodos)
-            {
-                Guid? grupoId = ehParcelamento ? lancamento.ParcelamentoId : lancamento.RecorrenciaId;
-                if (grupoId.HasValue)
-                    await LancamentoService.ExcluirGrupoAsync(grupoId.Value, ehParcelamento);
-                else
-                    await LancamentoService.ExcluirAsync(lancamento.Id);
-            }
-            else
-            {
-                await LancamentoService.ExcluirAsync(lancamento.Id);
-            }
+            await LancamentoService.ExcluirAsync(lancamento.Id, excluirTodos);
             await CarregarAsync();
         }
         catch (LancamentoConfirmadoException ex)

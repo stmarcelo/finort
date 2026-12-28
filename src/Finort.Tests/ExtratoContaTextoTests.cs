@@ -22,4 +22,15 @@ public class ExtratoContaTextoTests
         Assert.Contains("Confirmar todos", pagina);
         Assert.Contains("Desconfirmar todos", pagina);
     }
+
+    [Fact]
+    public void Extrato_PerguntaAntesDeExcluirLancamentoComRepeticao()
+    {
+        var pagina = FonteDoWebApp("Components", "Pages", "ExtratoConta.razor");
+
+        Assert.Contains("ParcelamentoId.HasValue", pagina);
+        Assert.Contains("RecorrenciaId.HasValue", pagina);
+        Assert.Contains("Sim, apagar todos", pagina);
+        Assert.Contains("ExcluirAsync(lancamento.Id, excluirTodos)", pagina);
+    }
 }
